@@ -10,6 +10,7 @@
 
   const t = (key) => (DATA.i18n[lang] && DATA.i18n[lang][key]) || key;
   const fmtUSD = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const wrapNums = (str) => String(str).replace(/(\d+(?:\.\d+)?(?:[TL%])?)/g, '<span class="num ltr">$1</span>');
 
   /* Conversion tracking hook ready for GWM Syria Meta Pixel #1040361778589508 & GA4 G-Q18N2252T9 */
   function fireConversion(eventName, payload) {
@@ -75,21 +76,23 @@
     const name = lang === "ar" ? v.nameAr : v.nameEn;
     const tagline = lang === "ar" ? v.taglineAr : v.taglineEn;
     const promo = lang === "ar" ? v.promoLabelAr : v.promoLabelEn;
-    const drive = lang === "ar" ? v.driveAr : v.driveEn;
-    const isPromoRed = v.promoRate === 0 || v.slug === "haval-jolion";
+    const isPromoCrimson = v.promoRate === 0 || v.slug === "haval-jolion";
     const inCmp = compareSelected.includes(v.slug);
     return `
       <article class="vehicle-card">
         <a href="${url(`models/${v.slug}/`)}" class="v-stage">
           <div class="v-badges">
-            <span class="v-brand-pill">${v.brand}</span>
-            ${promo ? `<span class="v-promo-pill ${isPromoRed ? "" : "bronze"}">${promo}</span>` : ""}
+            <span class="v-brand-tag">${v.brand}</span>
+            ${promo ? `<span class="v-promo-tag ${isPromoCrimson ? "crimson" : "bronze"}">${wrapNums(promo)}</span>` : ""}
           </div>
           <img src="${url(v.colors[0].img)}" alt="${name}" loading="lazy" width="380" height="220">
         </a>
         <div class="v-body">
-          <div class="v-swatches" aria-hidden="true">
-            ${v.colors.slice(0, 5).map((c) => `<span class="v-dot" style="background:${c.hex}" title="${lang === "ar" ? c.ar : c.en}"></span>`).join("")}
+          <div class="v-meta-row">
+            <span class="v-code">${v.nameEn}</span>
+            <div class="v-swatches" aria-hidden="true">
+              ${v.colors.slice(0, 5).map((c) => `<span class="v-dot" style="background:${c.hex}" title="${lang === "ar" ? c.ar : c.en}"></span>`).join("")}
+            </div>
           </div>
           <h3 class="v-title"><a href="${url(`models/${v.slug}/`)}">${name}</a></h3>
           <p class="v-tagline">${tagline}</p>
@@ -103,7 +106,7 @@
               <span class="v-spec-lbl">${t("card.nm")}</span>
             </div>
             <div>
-              <span class="v-spec-val">${v.seats} ${t("card.seats")}</span>
+              <span class="v-spec-val"><span class="num">${v.seats}</span> ${t("card.seats")}</span>
               <span class="v-spec-lbl">${v.drive === "4wd" ? (lang === "ar" ? "دفع رباعي" : "4WD / 4x4") : (lang === "ar" ? "دفع ثنائي" : "2WD")}</span>
             </div>
           </div>
@@ -138,6 +141,16 @@
     });
   }
 
+  /* ================= HEADER SCROLL TRANSITION (HOME OVERLAY -> SOLID #0B0D10) ================= */
+  const siteHeader = document.getElementById("siteHeader");
+  if (siteHeader && document.body.classList.contains("is-home")) {
+    const syncHeaderScroll = () => {
+      siteHeader.classList.toggle("is-scrolled", window.scrollY > 36);
+    };
+    window.addEventListener("scroll", syncHeaderScroll, { passive: true });
+    syncHeaderScroll();
+  }
+
   /* ================= HOME PAGE ================= */
   let activeSlide = 0;
   let activeHomeCat = "suv";
@@ -145,26 +158,39 @@
     const heroTitle = document.getElementById("heroTitle");
     if (!heroTitle) return;
 
-    const renderSlide = (idx) => {
+    const renderSlide = (idx, immediate = false) => {
       activeSlide = (idx + DATA.heroSlides.length) % DATA.heroSlides.length;
       const s = DATA.heroSlides[activeSlide];
       const img = document.getElementById("heroBgImg");
-      img.style.opacity = "0.25";
-      setTimeout(() => {
-        img.src = url(s.img);
+      const nextSrc = url(s.img);
+      if (immediate) {
+        img.src = nextSrc;
         img.alt = lang === "ar" ? s.titleAr : s.titleEn;
         img.style.opacity = "1";
-      }, 110);
+      } else {
+        img.style.opacity = "0.28";
+        setTimeout(() => {
+          img.src = nextSrc;
+          img.alt = lang === "ar" ? s.titleAr : s.titleEn;
+          img.style.opacity = "1";
+        }, 110);
+      }
+
       document.getElementById("heroBadge").textContent = lang === "ar" ? s.badgeAr : s.badgeEn;
       heroTitle.textContent = lang === "ar" ? s.titleAr : s.titleEn;
       document.getElementById("heroSub").textContent = lang === "ar" ? s.subAr : s.subEn;
       document.getElementById("heroExploreLink").href = url(`models/${s.slug}/`);
       document.getElementById("heroSpecs").innerHTML = s.specs.map((sp) => `
-        <div>
+        <div class="hero-spec-cell">
           <span class="hero-spec-k">${lang === "ar" ? sp.kAr : sp.kEn}</span>
-          <span class="hero-spec-v">${lang === "ar" ? sp.vAr : sp.vEn}</span>
+          <span class="hero-spec-v">${wrapNums(lang === "ar" ? sp.vAr : sp.vEn)}</span>
         </div>
       `).join("");
+
+      const counterEl = document.getElementById("heroCounter");
+      if (counterEl) {
+        counterEl.textContent = `${String(activeSlide + 1).padStart(2, "0")} / ${String(DATA.heroSlides.length).padStart(2, "0")}`;
+      }
 
       const tabsEl = document.getElementById("heroTabs");
       tabsEl.innerHTML = DATA.heroSlides.map((sl, i) => `
@@ -173,7 +199,7 @@
         </button>
       `).join("");
       tabsEl.querySelectorAll("[data-slide]").forEach((b) => {
-        b.addEventListener("click", () => renderSlide(Number(b.dataset.slide)));
+        b.addEventListener("click", () => renderSlide(Number(b.dataset.slide), false));
       });
     };
 
@@ -187,7 +213,7 @@
         return `
           <button type="button" class="cat-tab ${c.id === activeHomeCat ? "active" : ""}" data-cat="${c.id}">
             <span>${lang === "ar" ? c.nameAr : c.nameEn}</span>
-            <span class="tab-count num">${count}</span>
+            <span class="tab-count num">${String(count).padStart(2, "0")}</span>
           </button>
         `;
       }).join("");
@@ -220,17 +246,21 @@
       const res = computeMurabaha(calcPrice, calcDown, calcMonths, calcRate);
       document.getElementById("homeCalcPriceVal").textContent = fmtUSD(calcPrice);
       document.getElementById("homeCalcDownVal").textContent = `${calcDown}%`;
-      document.getElementById("homeCalcTermVal").textContent = `${calcMonths} ${t("pdp.months")}`;
+      document.getElementById("homeCalcTermVal").innerHTML = `<span class="num">${calcMonths}</span> ${t("pdp.months")}`;
       document.getElementById("homeCalcImg").src = url(v.colors[0].img);
       document.getElementById("homeCalcImg").alt = lang === "ar" ? v.nameAr : v.nameEn;
       document.getElementById("homeCalcCarName").textContent = lang === "ar" ? v.nameAr : v.nameEn;
-      document.getElementById("homeCalcCarSpec").textContent = `${v.hp} ${t("card.hp")} | ${v.torque} ${t("card.nm")} | ${lang === "ar" ? v.driveAr : v.driveEn}`;
+      document.getElementById("homeCalcCarSpec").innerHTML = `<span class="num">${v.hp}</span> ${t("card.hp")} | <span class="num">${v.torque}</span> ${t("card.nm")} | ${lang === "ar" ? v.driveAr : v.driveEn}`;
       document.getElementById("homeCalcResDown").textContent = fmtUSD(res.downPayment);
       document.getElementById("homeCalcResFin").textContent = fmtUSD(res.totalFinanced);
       document.getElementById("homeCalcResMonthly").textContent = fmtUSD(res.monthly);
       document.getElementById("homeCalcDetailLink").href = url(`models/${v.slug}/`);
       rateWrap.querySelectorAll("[data-rate]").forEach((b) => {
-        b.classList.toggle("active", Number(b.dataset.rate) === calcRate);
+        const rateNum = Number(b.dataset.rate);
+        b.innerHTML = lang === "ar"
+          ? `مرابحة <span class="num">${rateNum}%</span>`
+          : `<span class="num">${rateNum}%</span> Murabaha`;
+        b.classList.toggle("active", rateNum === calcRate);
       });
     };
 
@@ -268,8 +298,8 @@
       openVehicleWhatsApp({ vehicle: v, branch: t("pdp.branchDam"), calcSummary: summary });
     });
 
-    document.getElementById("heroPrev").addEventListener("click", () => renderSlide(activeSlide - 1));
-    document.getElementById("heroNext").addEventListener("click", () => renderSlide(activeSlide + 1));
+    document.getElementById("heroPrev").addEventListener("click", () => renderSlide(activeSlide - 1, false));
+    document.getElementById("heroNext").addEventListener("click", () => renderSlide(activeSlide + 1, false));
     document.getElementById("heroWaCta").addEventListener("click", () => {
       const s = DATA.heroSlides[activeSlide];
       const v = DATA.vehicles.find((x) => x.slug === s.slug) || DATA.vehicles[0];
@@ -277,7 +307,7 @@
     });
 
     window._rerenderPage = () => {
-      renderSlide(activeSlide);
+      renderSlide(activeSlide, true);
       renderLineup();
       populateCalcSelect();
       syncCalc();
@@ -333,13 +363,13 @@
         </tr>
         <tr>
           <th>${t("cmp.specBrand")}</th>
-          <td>${a.brand}</td>
-          <td>${b.brand}</td>
+          <td class="tech-title">${a.brand}</td>
+          <td class="tech-title">${b.brand}</td>
         </tr>
         <tr>
           <th>${t("cmp.specOffer")}</th>
-          <td>${lang === "ar" ? a.promoLabelAr : a.promoLabelEn}</td>
-          <td>${lang === "ar" ? b.promoLabelAr : b.promoLabelEn}</td>
+          <td>${wrapNums(lang === "ar" ? a.promoLabelAr : a.promoLabelEn)}</td>
+          <td>${wrapNums(lang === "ar" ? b.promoLabelAr : b.promoLabelEn)}</td>
         </tr>
         <tr>
           <th>${t("cmp.specEngine")}</th>
@@ -348,13 +378,13 @@
         </tr>
         <tr>
           <th>${t("cmp.specPower")}</th>
-          <td class="num ${a.hp > b.hp ? "compare-win" : ""}">${a.hp} ${t("card.hp")}</td>
-          <td class="num ${b.hp > a.hp ? "compare-win" : ""}">${b.hp} ${t("card.hp")}</td>
+          <td class="${a.hp > b.hp ? "compare-win" : ""}"><span class="num">${a.hp}</span> ${t("card.hp")}</td>
+          <td class="${b.hp > a.hp ? "compare-win" : ""}"><span class="num">${b.hp}</span> ${t("card.hp")}</td>
         </tr>
         <tr>
           <th>${t("cmp.specTorque")}</th>
-          <td class="num ${a.torque > b.torque ? "compare-win" : ""}">${a.torque} ${t("card.nm")}</td>
-          <td class="num ${b.torque > a.torque ? "compare-win" : ""}">${b.torque} ${t("card.nm")}</td>
+          <td class="${a.torque > b.torque ? "compare-win" : ""}"><span class="num">${a.torque}</span> ${t("card.nm")}</td>
+          <td class="${b.torque > a.torque ? "compare-win" : ""}"><span class="num">${b.torque}</span> ${t("card.nm")}</td>
         </tr>
         <tr>
           <th>${t("cmp.specTrans")}</th>
@@ -368,8 +398,8 @@
         </tr>
         <tr>
           <th>${t("cmp.specSeats")}</th>
-          <td class="num ${a.seats > b.seats ? "compare-win" : ""}">${a.seats} ${t("card.seats")}</td>
-          <td class="num ${b.seats > a.seats ? "compare-win" : ""}">${b.seats} ${t("card.seats")}</td>
+          <td class="${a.seats > b.seats ? "compare-win" : ""}"><span class="num">${a.seats}</span> ${t("card.seats")}</td>
+          <td class="${b.seats > a.seats ? "compare-win" : ""}"><span class="num">${b.seats}</span> ${t("card.seats")}</td>
         </tr>
         <tr>
           <th>${t("cmp.specFuel")}</th>
@@ -419,9 +449,9 @@
         return true;
       });
 
-      countEl.textContent = lang === "ar"
-        ? `عرض ${list.length} من أصل ${DATA.vehicles.length} طرازاً متوفراً في سوريا`
-        : `Showing ${list.length} of ${DATA.vehicles.length} official GWM Syria models`;
+      countEl.innerHTML = lang === "ar"
+        ? `عرض <span class="num">${list.length}</span> من أصل <span class="num">${DATA.vehicles.length}</span> طرازاً متوفراً في سوريا`
+        : `Showing <span class="num">${list.length}</span> of <span class="num">${DATA.vehicles.length}</span> official GWM Syria models`;
 
       if (!list.length) {
         grid.innerHTML = "";
@@ -443,7 +473,6 @@
       renderGrid();
     });
 
-    // Clicking "Compare" on any card puts it into Slot B (or swaps cleanly) and scrolls to comparison box
     document.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-cmp-pick]");
       if (!btn) return;
@@ -461,6 +490,13 @@
       renderGrid();
     };
     window._rerenderPage();
+
+    if (window.location.hash === "#compareSection") {
+      requestAnimationFrame(() => {
+        const el = document.getElementById("compareSection");
+        if (el) el.scrollIntoView({ behavior: "instant" });
+      });
+    }
   }
 
   /* ================= VEHICLE DETAIL PAGE (/models/[slug]/) ================= */
@@ -498,6 +534,7 @@
       ];
       const mainImg = galleryItems[selectedGalleryIdx] || galleryItems[0];
       const m = computeMurabaha(calcPrice, calcDown, calcMonths, calcRate);
+      const isPromoCrimson = v.promoRate === 0 || v.slug === "haval-jolion";
 
       root.innerHTML = `
         <div class="pdp-grid">
@@ -517,11 +554,11 @@
             <div class="pdp-spec-strip">
               <div class="pdp-spec-tile">
                 <span>${t("cmp.specPower")}</span>
-                <strong class="num">${v.hp} ${t("card.hp")}</strong>
+                <strong><span class="num">${v.hp}</span> ${t("card.hp")}</strong>
               </div>
               <div class="pdp-spec-tile">
                 <span>${t("cmp.specTorque")}</span>
-                <strong class="num">${v.torque} ${t("card.nm")}</strong>
+                <strong><span class="num">${v.torque}</span> ${t("card.nm")}</strong>
               </div>
               <div class="pdp-spec-tile">
                 <span>${t("cmp.specDrive")}</span>
@@ -529,13 +566,14 @@
               </div>
               <div class="pdp-spec-tile">
                 <span>${t("cmp.specSeats")}</span>
-                <strong class="num">${v.seats} ${t("card.seats")}</strong>
+                <strong><span class="num">${v.seats}</span> ${t("card.seats")}</strong>
               </div>
             </div>
 
             <div class="pdp-highlights">
+              <span class="eyebrow">${t("pdp.specsTitle")}</span>
               <h2>${t("pdp.highlightsTitle")}</h2>
-              <p style="margin:0 0 12px;font-size:14px;color:var(--ink-2)">${desc}</p>
+              <p style="margin:0 0 14px;font-size:14px;color:var(--ink-2)">${desc}</p>
               <ul>
                 ${(lang === "ar" ? v.highlightsAr : v.highlightsEn).map((h) => `<li>${h}</li>`).join("")}
               </ul>
@@ -552,18 +590,19 @@
 
           <aside class="config-box">
             <div class="config-head">
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                <span class="v-brand-pill">${v.brand}</span>
-                <span class="v-promo-pill ${v.promoRate === 0 || v.slug === "haval-jolion" ? "" : "bronze"}">${lang === "ar" ? v.promoLabelAr : v.promoLabelEn}</span>
+              <div class="config-head-tags">
+                <span class="v-brand-tag">${v.brand}</span>
+                <span class="v-promo-tag ${isPromoCrimson ? "crimson" : "bronze"}">${wrapNums(lang === "ar" ? v.promoLabelAr : v.promoLabelEn)}</span>
               </div>
+              ${lang === "ar" ? `<span class="v-code">${v.nameEn}</span>` : ""}
               <h1>${name}</h1>
               <p>${tagline}</p>
             </div>
 
             <div class="config-step">
               <h2 class="config-step-title">
-                <span>${t("pdp.step1")}</span>
-                <span style="color:var(--crimson);font-size:12.5px">${lang === "ar" ? curColor.ar : curColor.en}</span>
+                <span>${wrapNums(t("pdp.step1"))}</span>
+                <span style="color:var(--crimson);font-size:12px">${lang === "ar" ? curColor.ar : curColor.en}</span>
               </h2>
               <div class="color-swatches">
                 ${v.colors.map((c, i) => `
@@ -576,7 +615,7 @@
             </div>
 
             <div class="config-step">
-              <h2 class="config-step-title"><span>${t("pdp.step2")}</span></h2>
+              <h2 class="config-step-title"><span>${wrapNums(t("pdp.step2"))}</span></h2>
               <div class="trim-grid">
                 ${v.trims.map((tr, i) => `
                   <button type="button" class="trim-btn ${i === selectedTrimIdx ? "active" : ""}" data-tidx="${i}">
@@ -591,15 +630,15 @@
             </div>
 
             <div class="config-step">
-              <h2 class="config-step-title"><span>${t("pdp.step3")}</span></h2>
+              <h2 class="config-step-title"><span>${wrapNums(t("pdp.step3"))}</span></h2>
               <div class="calc-panel-light">
                 <div class="calc-row">
                   <div class="calc-label-row">
                     <span>${t("pdp.rateLabel")}</span>
                   </div>
                   <div class="rate-pills">
-                    <button type="button" class="rate-pill ${calcRate === 5 ? "active" : ""}" data-pdp-rate="5">${lang === "ar" ? "مرابحة 5%" : "5% Murabaha"}</button>
-                    <button type="button" class="rate-pill ${calcRate === 0 ? "active" : ""}" data-pdp-rate="0">${lang === "ar" ? "مرابحة 0%" : "0% Murabaha"}</button>
+                    <button type="button" class="rate-pill ${calcRate === 5 ? "active" : ""}" data-pdp-rate="5">${lang === "ar" ? 'مرابحة <span class="num">5%</span>' : '<span class="num">5%</span> Murabaha'}</button>
+                    <button type="button" class="rate-pill ${calcRate === 0 ? "active" : ""}" data-pdp-rate="0">${lang === "ar" ? 'مرابحة <span class="num">0%</span>' : '<span class="num">0%</span> Murabaha'}</button>
                   </div>
                 </div>
 
@@ -622,12 +661,12 @@
                 <div class="calc-row" style="margin-bottom:14px">
                   <div class="calc-label-row">
                     <span>${t("pdp.termLabel")}</span>
-                    <span class="calc-val-badge num" id="pdpTermBadge">${calcMonths} ${t("pdp.months")}</span>
+                    <span class="calc-val-badge" id="pdpTermBadge"><span class="num">${calcMonths}</span> ${t("pdp.months")}</span>
                   </div>
                   <input type="range" id="pdpTermRange" class="calc-range" min="12" max="60" step="12" value="${calcMonths}">
                 </div>
 
-                <div class="calc-numbers" style="margin-bottom:8px">
+                <div class="calc-numbers" style="margin-bottom:10px">
                   <div class="calc-stat highlight">
                     <span>${t("pdp.resMonthly")}</span>
                     <strong class="num" id="pdpMonthlyVal">${fmtUSD(m.monthly)}</strong>
@@ -646,7 +685,6 @@
         </div>
       `;
 
-      // Bind PDP events
       root.querySelectorAll("[data-gidx]").forEach((b) => {
         b.addEventListener("click", () => { selectedGalleryIdx = Number(b.dataset.gidx); render(); });
       });
@@ -665,7 +703,7 @@
         const res = computeMurabaha(calcPrice, calcDown, calcMonths, calcRate);
         root.querySelector("#pdpPriceBadge").textContent = fmtUSD(calcPrice);
         root.querySelector("#pdpDownBadge").textContent = `${calcDown}% (${fmtUSD(res.downPayment)})`;
-        root.querySelector("#pdpTermBadge").textContent = `${calcMonths} ${t("pdp.months")}`;
+        root.querySelector("#pdpTermBadge").innerHTML = `<span class="num">${calcMonths}</span> ${t("pdp.months")}`;
         root.querySelector("#pdpMonthlyVal").textContent = fmtUSD(res.monthly);
       };
       root.querySelector("#pdpPriceRange").addEventListener("input", (e) => { calcPrice = Number(e.target.value); updateSliderDisplays(); });
@@ -766,7 +804,7 @@
     const render = () => {
       cardsWrap.innerHTML = DATA.showrooms.map((sh) => `
         <article class="showroom-card">
-          <span class="v-promo-pill bronze">${lang === "ar" ? sh.badgeAr : sh.badgeEn}</span>
+          <span class="eyebrow">${lang === "ar" ? sh.badgeAr : sh.badgeEn}</span>
           <h3>${lang === "ar" ? sh.nameAr : sh.nameEn}</h3>
           <p class="sh-addr">${lang === "ar" ? sh.addressAr : sh.addressEn}</p>
           <div class="sh-meta">
