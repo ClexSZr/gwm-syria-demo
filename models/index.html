@@ -26,10 +26,35 @@
       </a>
 
       <nav class="main-nav" aria-label="Primary Navigation">
-        <a href="../" class="" data-i18n="nav.home">الرئيسية</a>
-        <a href="../models/" class="active" data-i18n="nav.models">الموديلات والمقارنة</a>
-        <a href="../after-sales/" class="" data-i18n="nav.aftersales">خدمات ما بعد البيع</a>
-        <a href="../showroom/" class="" data-i18n="nav.showroom">المعارض والتواصل</a>
+        <div class="nav-drop">
+          <a href="../models/" class="nav-link active" aria-haspopup="true">
+            <span data-i18n="nav.models">الموديلات</span>
+            <svg class="nav-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </a>
+          <div class="nav-drop-menu" role="menu">
+            <a href="../models/?category=suv" role="menuitem"><span data-i18n="nav.catSuv">سيارات الدفع الرباعي (SUVs)</span><span class="num">07</span></a>
+            <a href="../models/?category=pickup" role="menuitem"><span data-i18n="nav.catPickup">شاحنات البيك أب (Pickups)</span><span class="num">03</span></a>
+            <a href="../models/?category=hybrid" role="menuitem"><span data-i18n="nav.catHybrid">سيارات الهايبرد (Hybrid)</span><span class="num">03</span></a>
+            <a href="../models/" class="drop-all" role="menuitem"><span data-i18n="nav.modelsAll">جميع الطرازات والمقارنة (13)</span><span class="num">13</span></a>
+          </div>
+        </div>
+
+        <div class="nav-drop">
+          <a href="../about-gwm/" class="nav-link " aria-haspopup="true">
+            <span data-i18n="nav.about">نبذة عنا</span>
+            <svg class="nav-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </a>
+          <div class="nav-drop-menu" role="menu">
+            <a href="../about-gwm/" class="" role="menuitem" data-i18n="nav.aboutGwm">نبذة عن جريت وول موتورز</a>
+            <a href="../about-us/" class="" role="menuitem" data-i18n="nav.aboutUs">نبذة عن غسان عبود للسيارات</a>
+            <a href="../technology/" class="" role="menuitem" data-i18n="nav.technology">تقنيات GWM</a>
+            <a href="../innovation/" class="" role="menuitem" data-i18n="nav.innovation">الابتكار والبحث والتطوير</a>
+          </div>
+        </div>
+
+        <a href="../after-sales/" class="nav-link " data-i18n="nav.aftersales">خدمات ما بعد البيع</a>
+        <a href="../offers/" class="nav-link nav-offers " data-i18n="nav.offers">عروض</a>
+        <a href="../contact/" class="nav-link " data-i18n="nav.contact">تواصل معنا</a>
       </nav>
 
       <div class="header-actions">
@@ -38,7 +63,7 @@
           <span class="header-phone-num ltr num">+963 942 000 884</span>
         </a>
         <button class="lang-btn" id="langToggle" type="button">English</button>
-        <button type="button" class="btn btn-wa btn-sm header-cta-desktop" id="headerTestDriveBtn" data-i18n="nav.testDrive">حجز تجربة قيادة</button>
+        <a href="../book-a-test-drive/" class="btn btn-wa btn-sm header-cta-desktop " data-i18n="nav.testDrive">احجز تجربة قيادة</a>
         <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Menu" aria-expanded="false">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
@@ -49,9 +74,16 @@
       <div class="container">
         <div class="mobile-nav-grid">
           <a href="../" class="" data-i18n="nav.home">الرئيسية</a>
-          <a href="../models/" class="active" data-i18n="nav.models">الموديلات والمقارنة</a>
+          <a href="../models/" class="active" data-i18n="nav.models">الموديلات</a>
+          <a href="../offers/" class="" data-i18n="nav.offers">عروض</a>
           <a href="../after-sales/" class="" data-i18n="nav.aftersales">خدمات ما بعد البيع</a>
-          <a href="../showroom/" class="" data-i18n="nav.showroom">المعارض والتواصل</a>
+          <a href="../book-a-test-drive/" class="" data-i18n="nav.testDrive">احجز تجربة قيادة</a>
+          <a href="../get-a-quote/" class="" data-i18n="nav.getQuote">اطلب عرض سعر</a>
+          <a href="../about-gwm/" class="" data-i18n="nav.aboutGwm">نبذة عن جريت وول موتورز</a>
+          <a href="../about-us/" class="" data-i18n="nav.aboutUs">نبذة عن غسان عبود للسيارات</a>
+          <a href="../technology/" class="" data-i18n="nav.technology">تقنيات GWM</a>
+          <a href="../innovation/" class="" data-i18n="nav.innovation">الابتكار والبحث والتطوير</a>
+          <a href="../contact/" class="full-span " data-i18n="nav.contact">تواصل معنا</a>
         </div>
         <div class="mobile-drawer-meta">
           <a href="tel:+963942000884" class="mobile-phone-row">
@@ -71,7 +103,7 @@
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <a href="../" data-i18n="nav.home">الرئيسية</a>
           <span>/</span>
-          <span data-i18n="nav.models">الموديلات والمقارنة</span>
+          <span data-i18n="nav.models">الموديلات</span>
         </nav>
         <span class="eyebrow" data-i18n="home.lineupEyebrow">التشكيلة الرسمية 2026</span>
         <h1 data-i18n="models.title">كتالوج طرازات GWM سوريا والمقارنة التفاعلية</h1>
@@ -140,7 +172,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-grid">
+      <div class="footer-grid footer-grid-5">
         <div class="footer-col">
           <div class="footer-logos">
             <img src="../assets/gwm-mark.webp" alt="GWM" width="96" height="24">
@@ -162,19 +194,29 @@
           <a href="../models/?category=suv">HAVAL Jolion / H6 / H9 / V7</a>
           <a href="../models/?category=pickup">GWM Poer / Wingle 7 / Wingle 5</a>
           <a href="../models/?category=hybrid">Tank &amp; Haval Hybrid (HEV)</a>
+          <a href="../models/#compareSection" data-i18n="nav.modelsAll">جميع الطرازات والمقارنة (13)</a>
         </div>
 
         <div class="footer-col">
-          <h3 data-i18n="footer.colServices">الخدمات والدعم</h3>
-          <a href="../models/#compareSection" data-i18n="nav.models">الموديلات والمقارنة</a>
+          <h3 data-i18n="footer.colAbout">عن المجموعة والهندسة</h3>
+          <a href="../about-gwm/" data-i18n="nav.aboutGwm">نبذة عن جريت وول موتورز</a>
+          <a href="../about-us/" data-i18n="nav.aboutUs">نبذة عن غسان عبود للسيارات</a>
+          <a href="../technology/" data-i18n="nav.technology">تقنيات GWM</a>
+          <a href="../innovation/" data-i18n="nav.innovation">الابتكار والبحث والتطوير</a>
+        </div>
+
+        <div class="footer-col">
+          <h3 data-i18n="footer.colServices">العروض والخدمات</h3>
+          <a href="../offers/" data-i18n="nav.offers">عروض</a>
+          <a href="../book-a-test-drive/" data-i18n="nav.testDrive">احجز تجربة قيادة</a>
+          <a href="../get-a-quote/" data-i18n="nav.getQuote">اطلب عرض سعر</a>
           <a href="../after-sales/" data-i18n="nav.aftersales">خدمات ما بعد البيع</a>
-          <a href="../showroom/" data-i18n="nav.showroom">المعارض والتواصل</a>
-          <a href="../models/haval-jolion/">HAVAL JOLION (5% Murabaha)</a>
+          <a href="../contact/" data-i18n="nav.contact">تواصل معنا</a>
         </div>
 
         <div class="footer-col">
-          <h3 data-i18n="footer.colShowroom">المعرض الرئيسي</h3>
-          <p data-i18n="footer.hq">دمشق، أوتوستراد حرستا (H923+49W Harasta, Syria)</p>
+          <h3 data-i18n="footer.colShowroom">المعارض والتواصل</h3>
+          <p data-i18n="footer.hq">دمشق: أوتوستراد حرستا، مقابل الهيئة العامة للموارد المائية | حلب: حي الفرقان، مقابل مفرق المارتيني</p>
           <a href="tel:+963942000884" class="ltr num footer-phone-highlight">+963 942 000 884</a>
           <a href="tel:0119414" class="ltr num">011-9414</a>
           <a href="mailto:gwm@aboudcar.com" class="ltr">gwm@aboudcar.com</a>

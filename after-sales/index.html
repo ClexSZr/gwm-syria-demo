@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>خدمات ما بعد البيع وحجز الصيانة | GWM سوريا | غسان عبود للسيارات</title>
-  <meta name="description" content="احجز موعد صيانة مركبتك GWM أو HAVAL أو TANK مباشرة عبر واتساب مع ضمان رسمي وقطع غيار أصلية لدى غسان عبود للسيارات سوريا.">
+  <meta name="description" content="طلب حجز الخدمة والصيانة الدورية لمركبات GWM و HAVAL و TANK لدى غسان عبود للسيارات سوريا مع ضمان رسمي وقطع غيار أصلية.">
   <meta property="og:title" content="خدمات ما بعد البيع وحجز الصيانة | GWM سوريا | غسان عبود للسيارات">
-  <meta property="og:description" content="احجز موعد صيانة مركبتك GWM أو HAVAL أو TANK مباشرة عبر واتساب مع ضمان رسمي وقطع غيار أصلية لدى غسان عبود للسيارات سوريا.">
+  <meta property="og:description" content="طلب حجز الخدمة والصيانة الدورية لمركبات GWM و HAVAL و TANK لدى غسان عبود للسيارات سوريا مع ضمان رسمي وقطع غيار أصلية.">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://gwm.sy/after-sales/">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,10 +26,35 @@
       </a>
 
       <nav class="main-nav" aria-label="Primary Navigation">
-        <a href="../" class="" data-i18n="nav.home">الرئيسية</a>
-        <a href="../models/" class="" data-i18n="nav.models">الموديلات والمقارنة</a>
-        <a href="../after-sales/" class="active" data-i18n="nav.aftersales">خدمات ما بعد البيع</a>
-        <a href="../showroom/" class="" data-i18n="nav.showroom">المعارض والتواصل</a>
+        <div class="nav-drop">
+          <a href="../models/" class="nav-link " aria-haspopup="true">
+            <span data-i18n="nav.models">الموديلات</span>
+            <svg class="nav-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </a>
+          <div class="nav-drop-menu" role="menu">
+            <a href="../models/?category=suv" role="menuitem"><span data-i18n="nav.catSuv">سيارات الدفع الرباعي (SUVs)</span><span class="num">07</span></a>
+            <a href="../models/?category=pickup" role="menuitem"><span data-i18n="nav.catPickup">شاحنات البيك أب (Pickups)</span><span class="num">03</span></a>
+            <a href="../models/?category=hybrid" role="menuitem"><span data-i18n="nav.catHybrid">سيارات الهايبرد (Hybrid)</span><span class="num">03</span></a>
+            <a href="../models/" class="drop-all" role="menuitem"><span data-i18n="nav.modelsAll">جميع الطرازات والمقارنة (13)</span><span class="num">13</span></a>
+          </div>
+        </div>
+
+        <div class="nav-drop">
+          <a href="../about-gwm/" class="nav-link " aria-haspopup="true">
+            <span data-i18n="nav.about">نبذة عنا</span>
+            <svg class="nav-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </a>
+          <div class="nav-drop-menu" role="menu">
+            <a href="../about-gwm/" class="" role="menuitem" data-i18n="nav.aboutGwm">نبذة عن جريت وول موتورز</a>
+            <a href="../about-us/" class="" role="menuitem" data-i18n="nav.aboutUs">نبذة عن غسان عبود للسيارات</a>
+            <a href="../technology/" class="" role="menuitem" data-i18n="nav.technology">تقنيات GWM</a>
+            <a href="../innovation/" class="" role="menuitem" data-i18n="nav.innovation">الابتكار والبحث والتطوير</a>
+          </div>
+        </div>
+
+        <a href="../after-sales/" class="nav-link active" data-i18n="nav.aftersales">خدمات ما بعد البيع</a>
+        <a href="../offers/" class="nav-link nav-offers " data-i18n="nav.offers">عروض</a>
+        <a href="../contact/" class="nav-link " data-i18n="nav.contact">تواصل معنا</a>
       </nav>
 
       <div class="header-actions">
@@ -38,7 +63,7 @@
           <span class="header-phone-num ltr num">+963 942 000 884</span>
         </a>
         <button class="lang-btn" id="langToggle" type="button">English</button>
-        <button type="button" class="btn btn-wa btn-sm header-cta-desktop" id="headerTestDriveBtn" data-i18n="nav.testDrive">حجز تجربة قيادة</button>
+        <a href="../book-a-test-drive/" class="btn btn-wa btn-sm header-cta-desktop " data-i18n="nav.testDrive">احجز تجربة قيادة</a>
         <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Menu" aria-expanded="false">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
@@ -49,9 +74,16 @@
       <div class="container">
         <div class="mobile-nav-grid">
           <a href="../" class="" data-i18n="nav.home">الرئيسية</a>
-          <a href="../models/" class="" data-i18n="nav.models">الموديلات والمقارنة</a>
+          <a href="../models/" class="" data-i18n="nav.models">الموديلات</a>
+          <a href="../offers/" class="" data-i18n="nav.offers">عروض</a>
           <a href="../after-sales/" class="active" data-i18n="nav.aftersales">خدمات ما بعد البيع</a>
-          <a href="../showroom/" class="" data-i18n="nav.showroom">المعارض والتواصل</a>
+          <a href="../book-a-test-drive/" class="" data-i18n="nav.testDrive">احجز تجربة قيادة</a>
+          <a href="../get-a-quote/" class="" data-i18n="nav.getQuote">اطلب عرض سعر</a>
+          <a href="../about-gwm/" class="" data-i18n="nav.aboutGwm">نبذة عن جريت وول موتورز</a>
+          <a href="../about-us/" class="" data-i18n="nav.aboutUs">نبذة عن غسان عبود للسيارات</a>
+          <a href="../technology/" class="" data-i18n="nav.technology">تقنيات GWM</a>
+          <a href="../innovation/" class="" data-i18n="nav.innovation">الابتكار والبحث والتطوير</a>
+          <a href="../contact/" class="full-span " data-i18n="nav.contact">تواصل معنا</a>
         </div>
         <div class="mobile-drawer-meta">
           <a href="tel:+963942000884" class="mobile-phone-row">
@@ -74,31 +106,55 @@
           <span data-i18n="nav.aftersales">خدمات ما بعد البيع</span>
         </nav>
         <span class="eyebrow" data-i18n="home.heritageEyebrow">غسان عبود للسيارات سوريا</span>
-        <h1 data-i18n="as.title">خدمات ما بعد البيع والصيانة المعتمدة</h1>
-        <p data-i18n="as.sub">احجز موعد صيانتك الدورية أو فحص الضمان مباشرة عبر واتساب مع فريق غسان عبود للسيارات في دمشق.</p>
+        <h1 data-i18n="as.title">خدمات ما بعد البيع وطلب حجز الصيانة</h1>
+        <p data-i18n="as.sub">يرجى ملء النموذج أدناه مع تحديد تاريخ الخدمة الذي تفضله، وسنقوم بالرد عليك على الفور لتأكيد الحجز في مركز غسان عبود للسيارات بدمشق.</p>
       </div>
     </section>
 
-    <section class="section" id="lineupSection">
+    <section class="section">
       <div class="container two-col-layout">
         <div class="form-card">
           <span class="eyebrow" data-i18n="nav.aftersales">خدمات ما بعد البيع</span>
-          <h2 data-i18n="as.formTitle">حجز موعد صيانة فوري عبر واتساب</h2>
-          <p data-i18n="as.formSub">اختر طراز مركبتك ونوع الخدمة والتاريخ المفضّل لإرسال طلب حجز جاهز ومنسّق لفريق الصيانة.</p>
+          <h2 data-i18n="as.formTitle">طلب حجز الخدمة والصيانة</h2>
+          <p data-i18n="as.formSub">أدخل بياناتك الكاملة وطراز مركبتك ورقم اللوحة والموعد المفضّل لإرسال طلب حجز منسّق مباشرة لفريق الصيانة.</p>
 
           <form id="serviceBookingForm">
             <div class="form-grid">
               <div class="field">
-                <label for="asName" data-i18n="as.name">الاسم الكامل</label>
-                <input type="text" id="asName" required placeholder="أحمد ...">
+                <label for="asFirstName" data-i18n="form.firstName">الاسم الأول</label>
+                <input type="text" id="asFirstName" required placeholder="أحمد">
+              </div>
+              <div class="field">
+                <label for="asLastName" data-i18n="form.lastName">اسم العائلة</label>
+                <input type="text" id="asLastName" required placeholder="العلي">
+              </div>
+              <div class="field">
+                <label for="asEmail" data-i18n="form.email">البريد الإلكتروني</label>
+                <input type="email" id="asEmail" dir="ltr" required placeholder="name@example.com">
               </div>
               <div class="field">
                 <label for="asPhone" data-i18n="as.phone">رقم الموبايل / واتساب</label>
-                <input type="tel" id="asPhone" dir="ltr" required placeholder="+963 9XX XXX XXX">
+                <input type="tel" id="asPhone" dir="ltr" required value="+963 " placeholder="+963 9XX XXX XXX">
               </div>
               <div class="field">
                 <label for="asModel" data-i18n="as.model">طراز المركبة</label>
                 <select id="asModel"></select>
+              </div>
+              <div class="field">
+                <label for="asPlate" data-i18n="as.plate">رقم اللوحة / الشاسيه (VIN)</label>
+                <input type="text" id="asPlate" dir="ltr" placeholder="DM 123456">
+              </div>
+              <div class="field">
+                <label for="asDate" data-i18n="as.date">تاريخ الموعد المطلوب</label>
+                <input type="date" id="asDate">
+              </div>
+              <div class="field">
+                <label for="asTime" data-i18n="as.time">الوقت المفضّل</label>
+                <select id="asTime">
+                  <option data-i18n="as.t1">صباحاً (09:00 - 12:00)</option>
+                  <option data-i18n="as.t2">ظهراً (12:00 - 15:00)</option>
+                  <option data-i18n="as.t3">بعد الظهر (15:00 - 17:30)</option>
+                </select>
               </div>
               <div class="field">
                 <label for="asService" data-i18n="as.serviceType">نوع الخدمة المطلوبة</label>
@@ -110,27 +166,15 @@
                 </select>
               </div>
               <div class="field">
-                <label for="asDate" data-i18n="as.date">التاريخ المفضّل</label>
-                <input type="date" id="asDate">
-              </div>
-              <div class="field">
-                <label for="asTime" data-i18n="as.time">الفترة المفضّلة</label>
-                <select id="asTime">
-                  <option data-i18n="as.t1">صباحاً (09:00 - 12:00)</option>
-                  <option data-i18n="as.t2">ظهراً (12:00 - 15:00)</option>
-                  <option data-i18n="as.t3">بعد الظهر (15:00 - 17:30)</option>
-                </select>
-              </div>
-              <div class="field">
                 <label for="asBranch" data-i18n="as.branch">المركز</label>
                 <select id="asBranch">
                   <option data-i18n="pdp.branchDam">دمشق - أوتوستراد حرستا</option>
-                  <option data-i18n="pdp.branchAlp">حلب - نقطة التواصل</option>
+                  <option data-i18n="pdp.branchAlp">حلب - حي الفرقان</option>
                 </select>
               </div>
-              <div class="field">
-                <label for="asPlate" data-i18n="as.plate">رقم اللوحة (اختياري)</label>
-                <input type="text" id="asPlate" dir="ltr" placeholder="DM 123456">
+              <div class="field full">
+                <label for="asNotes" data-i18n="as.notes">هل هناك أي ملاحظات أخرى؟</label>
+                <textarea id="asNotes" rows="3"></textarea>
               </div>
               <div class="field full">
                 <button type="submit" class="btn btn-wa btn-block" data-i18n="as.submit">تأكيد موعد الصيانة عبر واتساب</button>
@@ -167,7 +211,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-grid">
+      <div class="footer-grid footer-grid-5">
         <div class="footer-col">
           <div class="footer-logos">
             <img src="../assets/gwm-mark.webp" alt="GWM" width="96" height="24">
@@ -189,19 +233,29 @@
           <a href="../models/?category=suv">HAVAL Jolion / H6 / H9 / V7</a>
           <a href="../models/?category=pickup">GWM Poer / Wingle 7 / Wingle 5</a>
           <a href="../models/?category=hybrid">Tank &amp; Haval Hybrid (HEV)</a>
+          <a href="../models/#compareSection" data-i18n="nav.modelsAll">جميع الطرازات والمقارنة (13)</a>
         </div>
 
         <div class="footer-col">
-          <h3 data-i18n="footer.colServices">الخدمات والدعم</h3>
-          <a href="../models/#compareSection" data-i18n="nav.models">الموديلات والمقارنة</a>
+          <h3 data-i18n="footer.colAbout">عن المجموعة والهندسة</h3>
+          <a href="../about-gwm/" data-i18n="nav.aboutGwm">نبذة عن جريت وول موتورز</a>
+          <a href="../about-us/" data-i18n="nav.aboutUs">نبذة عن غسان عبود للسيارات</a>
+          <a href="../technology/" data-i18n="nav.technology">تقنيات GWM</a>
+          <a href="../innovation/" data-i18n="nav.innovation">الابتكار والبحث والتطوير</a>
+        </div>
+
+        <div class="footer-col">
+          <h3 data-i18n="footer.colServices">العروض والخدمات</h3>
+          <a href="../offers/" data-i18n="nav.offers">عروض</a>
+          <a href="../book-a-test-drive/" data-i18n="nav.testDrive">احجز تجربة قيادة</a>
+          <a href="../get-a-quote/" data-i18n="nav.getQuote">اطلب عرض سعر</a>
           <a href="../after-sales/" data-i18n="nav.aftersales">خدمات ما بعد البيع</a>
-          <a href="../showroom/" data-i18n="nav.showroom">المعارض والتواصل</a>
-          <a href="../models/haval-jolion/">HAVAL JOLION (5% Murabaha)</a>
+          <a href="../contact/" data-i18n="nav.contact">تواصل معنا</a>
         </div>
 
         <div class="footer-col">
-          <h3 data-i18n="footer.colShowroom">المعرض الرئيسي</h3>
-          <p data-i18n="footer.hq">دمشق، أوتوستراد حرستا (H923+49W Harasta, Syria)</p>
+          <h3 data-i18n="footer.colShowroom">المعارض والتواصل</h3>
+          <p data-i18n="footer.hq">دمشق: أوتوستراد حرستا، مقابل الهيئة العامة للموارد المائية | حلب: حي الفرقان، مقابل مفرق المارتيني</p>
           <a href="tel:+963942000884" class="ltr num footer-phone-highlight">+963 942 000 884</a>
           <a href="tel:0119414" class="ltr num">011-9414</a>
           <a href="mailto:gwm@aboudcar.com" class="ltr">gwm@aboudcar.com</a>

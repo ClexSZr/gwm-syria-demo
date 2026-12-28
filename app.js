@@ -39,7 +39,7 @@
 
   function openVehicleWhatsApp({ vehicle, color, trim, branch, calcSummary }) {
     const vName = typeof vehicle === "string" ? vehicle : (lang === "ar" ? vehicle.nameAr : vehicle.nameEn);
-    fireConversion("Lead", { vehicle: vName, category: vehicle.cat || "Automotive" });
+    fireConversion("Lead", { vehicle: vName, category: (vehicle && vehicle.cat) || "Automotive" });
     const lines = lang === "ar"
       ? [
           "مرحباً فريق GWM سوريا (غسان عبود للسيارات)، أرغب بحجز تجربة قيادة وطلب عرض سعر رسمي:",
@@ -76,7 +76,7 @@
     const name = lang === "ar" ? v.nameAr : v.nameEn;
     const tagline = lang === "ar" ? v.taglineAr : v.taglineEn;
     const promo = lang === "ar" ? v.promoLabelAr : v.promoLabelEn;
-    const isPromoCrimson = v.promoRate === 0 || v.slug === "haval-jolion";
+    const isPromoCrimson = v.promoRate === 0 || v.promoRate === 5 || v.promoRate === 10;
     const inCmp = compareSelected.includes(v.slug);
     return `
       <article class="vehicle-card">
@@ -141,7 +141,7 @@
     });
   }
 
-  /* ================= HEADER SCROLL TRANSITION (HOME OVERLAY -> SOLID #0B0D10) ================= */
+  /* ================= HEADER SCROLL TRANSITION ================= */
   const siteHeader = document.getElementById("siteHeader");
   if (siteHeader && document.body.classList.contains("is-home")) {
     const syncHeaderScroll = () => {
@@ -151,12 +151,103 @@
     syncHeaderScroll();
   }
 
+  /* ================= SHARED INTERACTIVE MURABAHA CALCULATOR (HOME + OFFERS) ================= */
+  let sharedCalcApi = null;
+  function initSharedCalculator() {
+    const modelSel = document.getElementById("homeCalcModel");
+    if (!modelSel) return null;
+
+    let calcSlug = "haval-jolion";
+    let calcPrice = 22000;
+    let calcDown = 30;
+    let calcMonths = 48;
+    let calcRate = 5;
+
+    const priceInput = document.getElementById("homeCalcPrice");
+    const downInput = document.getElementById("homeCalcDown");
+    const termInput = document.getElementById("homeCalcTerm");
+    const rateWrap = document.getElementById("homeCalcRates");
+
+    const syncCalc = () => {
+      const v = DATA.vehicles.find((x) => x.slug === calcSlug) || DATA.vehicles[0];
+      const res = computeMurabaha(calcPrice, calcDown, calcMonths, calcRate);
+      document.getElementById("homeCalcPriceVal").textContent = fmtUSD(calcPrice);
+      document.getElementById("homeCalcDownVal").textContent = `${calcDown}%`;
+      document.getElementById("homeCalcTermVal").innerHTML = `<span class="num">${calcMonths}</span> ${t("pdp.months")}`;
+      document.getElementById("homeCalcImg").src = url(v.colors[0].img);
+      document.getElementById("homeCalcImg").alt = lang === "ar" ? v.nameAr : v.nameEn;
+      document.getElementById("homeCalcCarName").textContent = lang === "ar" ? v.nameAr : v.nameEn;
+      document.getElementById("homeCalcCarSpec").innerHTML = `<span class="num">${v.hp}</span> ${t("card.hp")} | <span class="num">${v.torque}</span> ${t("card.nm")} | ${lang === "ar" ? v.driveAr : v.driveEn}`;
+      document.getElementById("homeCalcResDown").textContent = fmtUSD(res.downPayment);
+      document.getElementById("homeCalcResFin").textContent = fmtUSD(res.totalFinanced);
+      document.getElementById("homeCalcResMonthly").textContent = fmtUSD(res.monthly);
+      document.getElementById("homeCalcDetailLink").href = url(`models/${v.slug}/`);
+      rateWrap.querySelectorAll("[data-rate]").forEach((b) => {
+        const rateNum = Number(b.dataset.rate);
+        b.innerHTML = lang === "ar"
+          ? `مرابحة <span class="num">${rateNum}%</span>`
+          : `<span class="num">${rateNum}%</span> Murabaha`;
+        b.classList.toggle("active", rateNum === calcRate);
+      });
+    };
+
+    const populateCalcSelect = () => {
+      modelSel.innerHTML = DATA.vehicles.map((v) => `
+        <option value="${v.slug}" ${v.slug === calcSlug ? "selected" : ""}>
+          ${lang === "ar" ? `${v.nameAr} (${v.promoLabelAr})` : `${v.nameEn} (${v.promoLabelEn})`}
+        </option>
+      `).join("");
+    };
+
+    const selectOffer = (slug, rate, price) => {
+      calcSlug = slug;
+      const v = DATA.vehicles.find((x) => x.slug === slug);
+      calcPrice = price || (v ? v.defaultCalcPrice : 22000);
+      calcRate = typeof rate === "number" ? rate : (v ? v.promoRate : 5);
+      priceInput.value = calcPrice;
+      populateCalcSelect();
+      syncCalc();
+    };
+
+    modelSel.addEventListener("change", () => {
+      calcSlug = modelSel.value;
+      const v = DATA.vehicles.find((x) => x.slug === calcSlug);
+      if (v) {
+        calcPrice = v.defaultCalcPrice;
+        calcRate = [0, 5, 10, 15].includes(v.promoRate) ? v.promoRate : 5;
+        priceInput.value = calcPrice;
+      }
+      syncCalc();
+    });
+    priceInput.addEventListener("input", () => { calcPrice = Number(priceInput.value); syncCalc(); });
+    downInput.addEventListener("input", () => { calcDown = Number(downInput.value); syncCalc(); });
+    termInput.addEventListener("input", () => { calcMonths = Number(termInput.value); syncCalc(); });
+    rateWrap.querySelectorAll("[data-rate]").forEach((b) => {
+      b.addEventListener("click", () => { calcRate = Number(b.dataset.rate); syncCalc(); });
+    });
+
+    document.getElementById("homeCalcWaBtn").addEventListener("click", () => {
+      const v = DATA.vehicles.find((x) => x.slug === calcSlug) || DATA.vehicles[0];
+      const res = computeMurabaha(calcPrice, calcDown, calcMonths, calcRate);
+      const summary = lang === "ar"
+        ? `مرابحة ${calcRate}% | قيمة تقديرية ${fmtUSD(calcPrice)} | دفعة أولى ${calcDown}% (${fmtUSD(res.downPayment)}) | ${calcMonths} شهر | قسط تقديري ${fmtUSD(res.monthly)}/شهرياً`
+        : `${calcRate}% Murabaha | Est. Value ${fmtUSD(calcPrice)} | Down ${calcDown}% (${fmtUSD(res.downPayment)}) | ${calcMonths} mo | Est. ${fmtUSD(res.monthly)}/mo`;
+      openVehicleWhatsApp({ vehicle: v, branch: t("pdp.branchDam"), calcSummary: summary });
+    });
+
+    const refresh = () => { populateCalcSelect(); syncCalc(); };
+    refresh();
+    return { refresh, selectOffer };
+  }
+
   /* ================= HOME PAGE ================= */
   let activeSlide = 0;
   let activeHomeCat = "suv";
   function initHome() {
     const heroTitle = document.getElementById("heroTitle");
     if (!heroTitle) return;
+
+    sharedCalcApi = initSharedCalculator();
 
     const renderSlide = (idx, immediate = false) => {
       activeSlide = (idx + DATA.heroSlides.length) % DATA.heroSlides.length;
@@ -228,76 +319,6 @@
       grid.innerHTML = list.map((v) => renderVehicleCard(v)).join("");
     };
 
-    // Home interactive Murabaha calculator
-    let calcSlug = "haval-jolion";
-    let calcPrice = 22000;
-    let calcDown = 30;
-    let calcMonths = 48;
-    let calcRate = 5;
-
-    const modelSel = document.getElementById("homeCalcModel");
-    const priceInput = document.getElementById("homeCalcPrice");
-    const downInput = document.getElementById("homeCalcDown");
-    const termInput = document.getElementById("homeCalcTerm");
-    const rateWrap = document.getElementById("homeCalcRates");
-
-    const syncCalc = () => {
-      const v = DATA.vehicles.find((x) => x.slug === calcSlug) || DATA.vehicles[0];
-      const res = computeMurabaha(calcPrice, calcDown, calcMonths, calcRate);
-      document.getElementById("homeCalcPriceVal").textContent = fmtUSD(calcPrice);
-      document.getElementById("homeCalcDownVal").textContent = `${calcDown}%`;
-      document.getElementById("homeCalcTermVal").innerHTML = `<span class="num">${calcMonths}</span> ${t("pdp.months")}`;
-      document.getElementById("homeCalcImg").src = url(v.colors[0].img);
-      document.getElementById("homeCalcImg").alt = lang === "ar" ? v.nameAr : v.nameEn;
-      document.getElementById("homeCalcCarName").textContent = lang === "ar" ? v.nameAr : v.nameEn;
-      document.getElementById("homeCalcCarSpec").innerHTML = `<span class="num">${v.hp}</span> ${t("card.hp")} | <span class="num">${v.torque}</span> ${t("card.nm")} | ${lang === "ar" ? v.driveAr : v.driveEn}`;
-      document.getElementById("homeCalcResDown").textContent = fmtUSD(res.downPayment);
-      document.getElementById("homeCalcResFin").textContent = fmtUSD(res.totalFinanced);
-      document.getElementById("homeCalcResMonthly").textContent = fmtUSD(res.monthly);
-      document.getElementById("homeCalcDetailLink").href = url(`models/${v.slug}/`);
-      rateWrap.querySelectorAll("[data-rate]").forEach((b) => {
-        const rateNum = Number(b.dataset.rate);
-        b.innerHTML = lang === "ar"
-          ? `مرابحة <span class="num">${rateNum}%</span>`
-          : `<span class="num">${rateNum}%</span> Murabaha`;
-        b.classList.toggle("active", rateNum === calcRate);
-      });
-    };
-
-    const populateCalcSelect = () => {
-      modelSel.innerHTML = DATA.vehicles.map((v) => `
-        <option value="${v.slug}" ${v.slug === calcSlug ? "selected" : ""}>
-          ${lang === "ar" ? `${v.nameAr} (${v.promoLabelAr})` : `${v.nameEn} (${v.promoLabelEn})`}
-        </option>
-      `).join("");
-    };
-
-    modelSel.addEventListener("change", () => {
-      calcSlug = modelSel.value;
-      const v = DATA.vehicles.find((x) => x.slug === calcSlug);
-      if (v) {
-        calcPrice = v.defaultCalcPrice;
-        calcRate = v.promoRate === 0 ? 0 : 5;
-        priceInput.value = calcPrice;
-      }
-      syncCalc();
-    });
-    priceInput.addEventListener("input", () => { calcPrice = Number(priceInput.value); syncCalc(); });
-    downInput.addEventListener("input", () => { calcDown = Number(downInput.value); syncCalc(); });
-    termInput.addEventListener("input", () => { calcMonths = Number(termInput.value); syncCalc(); });
-    rateWrap.querySelectorAll("[data-rate]").forEach((b) => {
-      b.addEventListener("click", () => { calcRate = Number(b.dataset.rate); syncCalc(); });
-    });
-
-    document.getElementById("homeCalcWaBtn").addEventListener("click", () => {
-      const v = DATA.vehicles.find((x) => x.slug === calcSlug) || DATA.vehicles[0];
-      const res = computeMurabaha(calcPrice, calcDown, calcMonths, calcRate);
-      const summary = lang === "ar"
-        ? `مرابحة ${calcRate}% | قيمة تقديرية ${fmtUSD(calcPrice)} | دفعة أولى ${calcDown}% (${fmtUSD(res.downPayment)}) | ${calcMonths} شهر | قسط تقديري ${fmtUSD(res.monthly)}/شهرياً`
-        : `${calcRate}% Murabaha | Est. Value ${fmtUSD(calcPrice)} | Down ${calcDown}% (${fmtUSD(res.downPayment)}) | ${calcMonths} mo | Est. ${fmtUSD(res.monthly)}/mo`;
-      openVehicleWhatsApp({ vehicle: v, branch: t("pdp.branchDam"), calcSummary: summary });
-    });
-
     document.getElementById("heroPrev").addEventListener("click", () => renderSlide(activeSlide - 1, false));
     document.getElementById("heroNext").addEventListener("click", () => renderSlide(activeSlide + 1, false));
     document.getElementById("heroWaCta").addEventListener("click", () => {
@@ -309,10 +330,852 @@
     window._rerenderPage = () => {
       renderSlide(activeSlide, true);
       renderLineup();
-      populateCalcSelect();
-      syncCalc();
+      if (sharedCalcApi) sharedCalcApi.refresh();
     };
     window._rerenderPage();
+  }
+
+  /* ================= OFFERS PAGE (/offers/) ================= */
+  function initOffersPage() {
+    const grid = document.getElementById("offersGrid");
+    if (!grid) return;
+
+    sharedCalcApi = initSharedCalculator();
+    let rateFilter = "all";
+
+    const render = () => {
+      const filterWrap = document.getElementById("offersRateFilter");
+      const tabs = [
+        { id: "all", label: t("offers.filterAll") },
+        { id: "0", label: lang === "ar" ? "مرابحة 0%" : "0% Murabaha" },
+        { id: "5", label: lang === "ar" ? "مرابحة 5%" : "5% Murabaha" },
+        { id: "10", label: lang === "ar" ? "مرابحة 10%" : "10% Murabaha" },
+        { id: "15", label: lang === "ar" ? "مرابحة 15%" : "15% Murabaha" }
+      ];
+      filterWrap.innerHTML = tabs.map((tb) => `
+        <button type="button" class="filter-pill ${tb.id === rateFilter ? "active" : ""}" data-offer-rate="${tb.id}">${wrapNums(tb.label)}</button>
+      `).join("");
+      filterWrap.querySelectorAll("[data-offer-rate]").forEach((b) => {
+        b.addEventListener("click", () => { rateFilter = b.dataset.offerRate; render(); });
+      });
+
+      const list = DATA.offers.filter((o) => rateFilter === "all" || String(o.rate) === rateFilter);
+      grid.innerHTML = list.map((o) => {
+        const v = DATA.vehicles.find((x) => x.slug === o.slug) || DATA.vehicles[0];
+        const est = computeMurabaha(o.defaultPrice, 30, 48, o.rate);
+        return `
+          <article class="offer-card">
+            <div class="offer-visual">
+              <img src="${url(o.img)}" alt="${lang === "ar" ? o.titleAr : o.titleEn}" loading="lazy" width="640" height="328">
+              <div class="offer-overlay-top">
+                <span class="offer-brand-badge">${o.brand}</span>
+                <span class="offer-rate-badge">${wrapNums(lang === "ar" ? o.rateLabelAr : o.rateLabelEn)}</span>
+              </div>
+              <div class="offer-overlay-bottom">
+                <h2>${lang === "ar" ? o.titleAr : o.titleEn}</h2>
+              </div>
+            </div>
+            <div class="offer-body">
+              <p>${lang === "ar" ? o.subAr : o.subEn}</p>
+              <div class="offer-specs-inline">
+                <div>
+                  <span>${t("cmp.specPower")}</span>
+                  <strong><span class="num">${v.hp}</span> ${t("card.hp")}</strong>
+                </div>
+                <div>
+                  <span>${t("cmp.specTorque")}</span>
+                  <strong><span class="num">${v.torque}</span> ${t("card.nm")}</strong>
+                </div>
+                <div>
+                  <span>${t("pdp.resMonthly")}</span>
+                  <strong class="num">${fmtUSD(est.monthly)}</strong>
+                </div>
+              </div>
+              <div class="offer-actions">
+                <a href="${url(`book-a-test-drive/?model=${o.slug}`)}" class="btn btn-wa btn-sm">${t("offers.ctaTest")}</a>
+                <a href="${url(`get-a-quote/?model=${o.slug}&rate=${o.rate}`)}" class="btn btn-dark btn-sm">${t("offers.ctaQuote")}</a>
+                <button type="button" class="btn btn-outline btn-sm" data-offer-calc="${o.slug}" data-offer-r="${o.rate}" data-offer-p="${o.defaultPrice}">${t("offers.ctaCalc")}</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-offer-calc]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (sharedCalcApi) {
+            sharedCalcApi.selectOffer(btn.dataset.offerCalc, Number(btn.dataset.offerR), Number(btn.dataset.offerP));
+          }
+          const calc = document.getElementById("murabahaCalc");
+          if (calc) calc.scrollIntoView({ behavior: "smooth" });
+        });
+      });
+
+      if (sharedCalcApi) sharedCalcApi.refresh();
+    };
+
+    window._rerenderPage = render;
+    render();
+  }
+
+  /* ================= 2-STEP BOOK A TEST DRIVE WIZARD (/book-a-test-drive/) ================= */
+  function initTestDriveWizard() {
+    const root = document.getElementById("testDriveWizardRoot");
+    if (!root) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const paramSlug = params.get("model");
+    let step = paramSlug && DATA.vehicles.some((v) => v.slug === paramSlug) ? 2 : 1;
+    let selectedSlug = DATA.vehicles.some((v) => v.slug === paramSlug) ? paramSlug : "haval-jolion";
+    let activeCat = "all";
+
+    // Preserve gwm.sy's featured showroom test-drive order first, then all 13 models
+    const tdPriority = ["haval-jolion", "tank-300", "haval-h6", "haval-h9", "haval-v7"];
+    const orderedVehicles = [
+      ...tdPriority.map((s) => DATA.vehicles.find((v) => v.slug === s)).filter(Boolean),
+      ...DATA.vehicles.filter((v) => !tdPriority.includes(v.slug))
+    ];
+
+    const formState = {
+      isCompany: false,
+      company: "",
+      firstName: "",
+      lastName: "",
+      phone: "+963 ",
+      email: "",
+      date: "",
+      time: "09:00 - 12:00",
+      branch: "damascus"
+    };
+
+    const render = () => {
+      const sel = DATA.vehicles.find((v) => v.slug === selectedSlug) || DATA.vehicles[0];
+      const selName = lang === "ar" ? sel.nameAr : sel.nameEn;
+
+      const filtered = orderedVehicles.filter((v) => activeCat === "all" || v.cat === activeCat);
+      const cats = [
+        { id: "all", label: t("models.catAll") },
+        ...DATA.categories.map((c) => ({ id: c.id, label: lang === "ar" ? c.nameAr : c.nameEn }))
+      ];
+
+      root.innerHTML = `
+        <div class="wizard-stepper" role="tablist">
+          <button type="button" class="wizard-step-tab ${step === 1 ? "active" : "done"}" data-wiz-step="1">
+            <span>${wrapNums(t("td.step1Title"))}</span>
+            <span class="wizard-step-num num ltr">${step > 1 ? "OK" : "01 / 02"}</span>
+          </button>
+          <button type="button" class="wizard-step-tab ${step === 2 ? "active" : ""}" data-wiz-step="2">
+            <span>${wrapNums(t("td.step2Title"))}</span>
+            <span class="wizard-step-num num ltr">02 / 02</span>
+          </button>
+        </div>
+
+        ${step === 1 ? `
+          <div class="filter-bar">
+            <div class="filter-pills">
+              ${cats.map((c) => `<button type="button" class="filter-pill ${c.id === activeCat ? "active" : ""}" data-td-cat="${c.id}">${c.label}</button>`).join("")}
+            </div>
+          </div>
+
+          <div class="picker-grid">
+            ${filtered.map((v) => `
+              <button type="button" class="pick-card ${v.slug === selectedSlug ? "active" : ""}" data-td-pick="${v.slug}">
+                <div class="pick-card-top">
+                  <span class="v-brand-tag">${v.brand}</span>
+                  <span class="v-promo-tag ${v.promoRate <= 10 ? "crimson" : "bronze"}">${wrapNums(lang === "ar" ? v.promoLabelAr : v.promoLabelEn)}</span>
+                </div>
+                <img src="${url(v.colors[0].img)}" alt="${lang === "ar" ? v.nameAr : v.nameEn}" loading="lazy">
+                <strong>${lang === "ar" ? v.nameAr : v.nameEn}</strong>
+                <span class="pick-meta"><span class="num">${v.hp}</span> ${t("card.hp")} | ${lang === "ar" ? v.driveAr : v.driveEn}</span>
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="wizard-step1-bar">
+            <div class="wizard-selected-preview">
+              <img src="${url(sel.colors[0].img)}" alt="${selName}">
+              <div>
+                <h3>${selName}</h3>
+                <p><span class="num">${sel.hp}</span> ${t("card.hp")} | <span class="num">${sel.torque}</span> ${t("card.nm")} | ${lang === "ar" ? sel.promoLabelAr : sel.promoLabelEn}</p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-wa" id="tdNextBtn">${t("td.nextBtn")}</button>
+          </div>
+        ` : `
+          <div class="two-col-layout">
+            <div class="form-card">
+              <span class="eyebrow">${t("td.step2Title")}</span>
+              <h2>${selName}</h2>
+              <p>${t("td.sub")}</p>
+              <form id="tdForm">
+                <div class="form-grid">
+                  <div class="field full">
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="tdIsCompany" ${formState.isCompany ? "checked" : ""}>
+                      <span>${t("form.isCompany")}</span>
+                    </label>
+                  </div>
+                  <div class="field full" id="tdCompanyWrap" ${formState.isCompany ? "" : "hidden"}>
+                    <label for="tdCompany">${t("form.companyName")}</label>
+                    <input type="text" id="tdCompany" value="${formState.company}">
+                  </div>
+                  <div class="field">
+                    <label for="tdFirst">${t("form.firstName")}</label>
+                    <input type="text" id="tdFirst" required value="${formState.firstName}">
+                  </div>
+                  <div class="field">
+                    <label for="tdLast">${t("form.lastName")}</label>
+                    <input type="text" id="tdLast" required value="${formState.lastName}">
+                  </div>
+                  <div class="field">
+                    <label for="tdPhone">${t("form.phone")}</label>
+                    <input type="tel" id="tdPhone" dir="ltr" required value="${formState.phone}">
+                  </div>
+                  <div class="field">
+                    <label for="tdEmail">${t("form.email")}</label>
+                    <input type="email" id="tdEmail" dir="ltr" required value="${formState.email}" placeholder="name@example.com">
+                  </div>
+                  <div class="field">
+                    <label for="tdDate">${t("as.date")}</label>
+                    <input type="date" id="tdDate" value="${formState.date}">
+                  </div>
+                  <div class="field">
+                    <label for="tdTime">${t("as.time")}</label>
+                    <select id="tdTime">
+                      <option value="${t("as.t1")}">${t("as.t1")}</option>
+                      <option value="${t("as.t2")}">${t("as.t2")}</option>
+                      <option value="${t("as.t3")}">${t("as.t3")}</option>
+                    </select>
+                  </div>
+                  <div class="field full">
+                    <label for="tdBranch">${t("as.branch")}</label>
+                    <select id="tdBranch">
+                      <option value="damascus" ${formState.branch === "damascus" ? "selected" : ""}>${t("pdp.branchDam")}</option>
+                      <option value="aleppo" ${formState.branch === "aleppo" ? "selected" : ""}>${t("pdp.branchAlp")}</option>
+                    </select>
+                  </div>
+                  <div class="field full">
+                    <div class="wizard-form-actions">
+                      <button type="submit" class="btn btn-wa">${t("td.submit")}</button>
+                      <button type="button" class="btn btn-outline" id="tdBackBtn">${t("td.backBtn")}</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-feedback" id="tdFeedback" hidden></div>
+              </form>
+            </div>
+
+            <aside class="wizard-summary-box">
+              <img src="${url(sel.colors[0].img)}" alt="${selName}">
+              <span class="eyebrow" style="color:#b7becb">${sel.brand}</span>
+              <h3>${selName}</h3>
+              <p class="ws-sub">${lang === "ar" ? sel.taglineAr : sel.taglineEn}</p>
+              <div class="ws-rows">
+                <div class="ws-row"><span>${t("cmp.specPower")}</span><strong class="num">${sel.hp} ${t("card.hp")}</strong></div>
+                <div class="ws-row"><span>${t("cmp.specTorque")}</span><strong class="num">${sel.torque} ${t("card.nm")}</strong></div>
+                <div class="ws-row"><span>${t("cmp.specDrive")}</span><strong>${lang === "ar" ? sel.driveAr : sel.driveEn}</strong></div>
+                <div class="ws-row"><span>${t("cmp.specOffer")}</span><strong>${lang === "ar" ? sel.promoLabelAr : sel.promoLabelEn}</strong></div>
+              </div>
+              <a href="${url(`models/${sel.slug}/`)}" class="btn btn-outline-light btn-block">${t("card.details")}</a>
+            </aside>
+          </div>
+        `}
+      `;
+
+      root.querySelectorAll("[data-wiz-step]").forEach((b) => {
+        b.addEventListener("click", () => { step = Number(b.dataset.wizStep); render(); });
+      });
+      root.querySelectorAll("[data-td-cat]").forEach((b) => {
+        b.addEventListener("click", () => { activeCat = b.dataset.tdCat; render(); });
+      });
+      root.querySelectorAll("[data-td-pick]").forEach((b) => {
+        b.addEventListener("click", () => { selectedSlug = b.dataset.tdPick; render(); });
+      });
+      const nextBtn = root.querySelector("#tdNextBtn");
+      if (nextBtn) nextBtn.addEventListener("click", () => { step = 2; render(); });
+      const backBtn = root.querySelector("#tdBackBtn");
+      if (backBtn) backBtn.addEventListener("click", () => { step = 1; render(); });
+
+      const compChk = root.querySelector("#tdIsCompany");
+      if (compChk) {
+        compChk.addEventListener("change", () => {
+          formState.isCompany = compChk.checked;
+          const wrap = root.querySelector("#tdCompanyWrap");
+          if (wrap) wrap.hidden = !compChk.checked;
+        });
+      }
+
+      const form = root.querySelector("#tdForm");
+      if (form) {
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const first = root.querySelector("#tdFirst").value.trim();
+          const last = root.querySelector("#tdLast").value.trim();
+          const phone = root.querySelector("#tdPhone").value.trim();
+          const email = root.querySelector("#tdEmail").value.trim();
+          const comp = formState.isCompany ? root.querySelector("#tdCompany").value.trim() : "";
+          const date = root.querySelector("#tdDate").value || (lang === "ar" ? "أقرب موعد متاح" : "Earliest available");
+          const slot = root.querySelector("#tdTime").value;
+          const branch = root.querySelector("#tdBranch").value === "aleppo" ? t("pdp.branchAlp") : t("pdp.branchDam");
+
+          fireConversion("Lead", { vehicle: selName, category: "Test Drive 2-Step" });
+          const lines = lang === "ar"
+            ? [
+                "مرحباً فريق GWM سوريا (غسان عبود للسيارات)، أرغب بتأكيد حجز تجربة قيادة:",
+                `- الموديل المختار: ${selName}`,
+                comp ? `- الشركة / المؤسسة: ${comp}` : null,
+                `- الاسم: ${first} ${last}`,
+                `- الهاتف: ${phone}`,
+                email ? `- البريد الإلكتروني: ${email}` : null,
+                `- المعرض: ${branch}`,
+                `- الموعد المفضّل: ${date} | ${slot}`,
+                "(ملاحظة: طلب تجريبي مرسل من النسخة التفاعلية المقترحة لموقع GWM سوريا)"
+              ]
+            : [
+                "Hello GWM Syria (Ghassan Aboud Automotive), I would like to confirm a test drive:",
+                `- Selected Model: ${selName}`,
+                comp ? `- Company / Org: ${comp}` : null,
+                `- Name: ${first} ${last}`,
+                `- Phone: ${phone}`,
+                email ? `- Email: ${email}` : null,
+                `- Showroom: ${branch}`,
+                `- Preferred Slot: ${date} | ${slot}`,
+                "(Note: Demo test-drive booking sent from the interactive redesign preview for GWM Syria)"
+              ];
+          const fb = root.querySelector("#tdFeedback");
+          fb.hidden = false;
+          fb.textContent = lang === "ar"
+            ? "تم تجهيز ملخص حجز تجربة القيادة وفتح واتساب معرض دمشق."
+            : "Your test drive summary is ready and opened in Damascus showroom WhatsApp.";
+          window.open(buildWhatsAppLink(lines), "_blank", "noopener");
+        });
+      }
+    };
+
+    window._rerenderPage = render;
+    render();
+  }
+
+  /* ================= 2-STEP GET A QUOTE WIZARD (/get-a-quote/) ================= */
+  function initQuoteWizard() {
+    const root = document.getElementById("quoteWizardRoot");
+    if (!root) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const paramSlug = params.get("model");
+    const paramRate = params.get("rate");
+    let step = paramSlug && DATA.vehicles.some((v) => v.slug === paramSlug) ? 2 : 1;
+    let selectedSlug = DATA.vehicles.some((v) => v.slug === paramSlug) ? paramSlug : "tank-500";
+    let financing = paramRate ? `murabaha-${paramRate}` : "murabaha-5";
+    let activeCat = "all";
+    let isCompany = false;
+
+    const finList = () => [
+      { id: "cash", label: t("qt.finCash") },
+      { id: "murabaha-0", label: t("qt.fin0") },
+      { id: "murabaha-5", label: t("qt.fin5") },
+      { id: "murabaha-10", label: t("qt.fin10") },
+      { id: "murabaha-15", label: t("qt.fin15") }
+    ];
+
+    const render = () => {
+      const sel = DATA.vehicles.find((v) => v.slug === selectedSlug) || DATA.vehicles[0];
+      const selName = lang === "ar" ? sel.nameAr : sel.nameEn;
+      const finLabel = (finList().find((f) => f.id === financing) || finList()[0]).label;
+      const filtered = DATA.vehicles.filter((v) => activeCat === "all" || v.cat === activeCat);
+      const cats = [
+        { id: "all", label: t("models.catAll") },
+        ...DATA.categories.map((c) => ({ id: c.id, label: lang === "ar" ? c.nameAr : c.nameEn }))
+      ];
+
+      root.innerHTML = `
+        <div class="wizard-stepper" role="tablist">
+          <button type="button" class="wizard-step-tab ${step === 1 ? "active" : "done"}" data-q-step="1">
+            <span>${wrapNums(t("qt.step1Title"))}</span>
+            <span class="wizard-step-num num ltr">${step > 1 ? "OK" : "01 / 02"}</span>
+          </button>
+          <button type="button" class="wizard-step-tab ${step === 2 ? "active" : ""}" data-q-step="2">
+            <span>${wrapNums(t("qt.step2Title"))}</span>
+            <span class="wizard-step-num num ltr">02 / 02</span>
+          </button>
+        </div>
+
+        ${step === 1 ? `
+          <div style="margin-bottom:22px">
+            <div class="calc-label-row" style="margin-bottom:10px"><span>${t("qt.finLabel")}</span></div>
+            <div class="fin-options">
+              ${finList().map((f) => `<button type="button" class="fin-opt ${f.id === financing ? "active" : ""}" data-q-fin="${f.id}">${wrapNums(f.label)}</button>`).join("")}
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="filter-pills">
+              ${cats.map((c) => `<button type="button" class="filter-pill ${c.id === activeCat ? "active" : ""}" data-q-cat="${c.id}">${c.label}</button>`).join("")}
+            </div>
+          </div>
+
+          <div class="picker-grid">
+            ${filtered.map((v) => `
+              <button type="button" class="pick-card ${v.slug === selectedSlug ? "active" : ""}" data-q-pick="${v.slug}">
+                <div class="pick-card-top">
+                  <span class="v-brand-tag">${v.brand}</span>
+                  <span class="v-promo-tag ${v.promoRate <= 10 ? "crimson" : "bronze"}">${wrapNums(lang === "ar" ? v.promoLabelAr : v.promoLabelEn)}</span>
+                </div>
+                <img src="${url(v.colors[0].img)}" alt="${lang === "ar" ? v.nameAr : v.nameEn}" loading="lazy">
+                <strong>${lang === "ar" ? v.nameAr : v.nameEn}</strong>
+                <span class="pick-meta"><span class="num">${v.hp}</span> ${t("card.hp")} | <span class="num">${v.torque}</span> ${t("card.nm")}</span>
+              </button>
+            `).join("")}
+          </div>
+
+          <div class="wizard-step1-bar">
+            <div class="wizard-selected-preview">
+              <img src="${url(sel.colors[0].img)}" alt="${selName}">
+              <div>
+                <h3>${selName}</h3>
+                <p>${finLabel}</p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-wa" id="qNextBtn">${t("td.nextBtn")}</button>
+          </div>
+        ` : `
+          <div class="two-col-layout">
+            <div class="form-card">
+              <span class="eyebrow">${t("qt.step2Title")}</span>
+              <h2>${selName}</h2>
+              <p>${finLabel}</p>
+              <form id="qForm">
+                <div class="form-grid">
+                  <div class="field full">
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="qIsCompany" ${isCompany ? "checked" : ""}>
+                      <span>${t("form.isCompany")}</span>
+                    </label>
+                  </div>
+                  <div class="field full" id="qCompanyWrap" ${isCompany ? "" : "hidden"}>
+                    <label for="qCompany">${t("form.companyName")}</label>
+                    <input type="text" id="qCompany">
+                  </div>
+                  <div class="field">
+                    <label for="qFirst">${t("form.firstName")}</label>
+                    <input type="text" id="qFirst" required>
+                  </div>
+                  <div class="field">
+                    <label for="qLast">${t("form.lastName")}</label>
+                    <input type="text" id="qLast" required>
+                  </div>
+                  <div class="field">
+                    <label for="qPhone">${t("form.phone")}</label>
+                    <input type="tel" id="qPhone" dir="ltr" required value="+963 ">
+                  </div>
+                  <div class="field">
+                    <label for="qEmail">${t("form.email")}</label>
+                    <input type="email" id="qEmail" dir="ltr" required placeholder="name@example.com">
+                  </div>
+                  <div class="field full">
+                    <label for="qNotes">${t("form.message")}</label>
+                    <textarea id="qNotes" rows="3"></textarea>
+                  </div>
+                  <div class="field full">
+                    <div class="wizard-form-actions">
+                      <button type="submit" class="btn btn-wa">${t("qt.submit")}</button>
+                      <button type="button" class="btn btn-outline" id="qBackBtn">${t("td.backBtn")}</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-feedback" id="qFeedback" hidden></div>
+              </form>
+            </div>
+
+            <aside class="wizard-summary-box">
+              <img src="${url(sel.colors[0].img)}" alt="${selName}">
+              <span class="eyebrow" style="color:#b7becb">${sel.brand}</span>
+              <h3>${selName}</h3>
+              <p class="ws-sub">${lang === "ar" ? sel.taglineAr : sel.taglineEn}</p>
+              <div class="ws-rows">
+                <div class="ws-row"><span>${t("qt.finLabel")}</span><strong>${finLabel}</strong></div>
+                <div class="ws-row"><span>${t("cmp.specPower")}</span><strong class="num">${sel.hp} ${t("card.hp")}</strong></div>
+                <div class="ws-row"><span>${t("cmp.specTorque")}</span><strong class="num">${sel.torque} ${t("card.nm")}</strong></div>
+                <div class="ws-row"><span>${t("cmp.specDrive")}</span><strong>${lang === "ar" ? sel.driveAr : sel.driveEn}</strong></div>
+              </div>
+              <a href="mailto:${DATA.brand.email}?subject=${encodeURIComponent(`GWM Syria Quote Request: ${sel.nameEn} (${finLabel})`)}" class="btn btn-outline-light btn-block">${t("qt.emailBtn")}</a>
+            </aside>
+          </div>
+        `}
+      `;
+
+      root.querySelectorAll("[data-q-step]").forEach((b) => {
+        b.addEventListener("click", () => { step = Number(b.dataset.qStep); render(); });
+      });
+      root.querySelectorAll("[data-q-cat]").forEach((b) => {
+        b.addEventListener("click", () => { activeCat = b.dataset.qCat; render(); });
+      });
+      root.querySelectorAll("[data-q-fin]").forEach((b) => {
+        b.addEventListener("click", () => { financing = b.dataset.qFin; render(); });
+      });
+      root.querySelectorAll("[data-q-pick]").forEach((b) => {
+        b.addEventListener("click", () => {
+          selectedSlug = b.dataset.qPick;
+          const v = DATA.vehicles.find((x) => x.slug === selectedSlug);
+          if (v && [0, 5, 10, 15].includes(v.promoRate)) financing = `murabaha-${v.promoRate}`;
+          render();
+        });
+      });
+
+      const nextBtn = root.querySelector("#qNextBtn");
+      if (nextBtn) nextBtn.addEventListener("click", () => { step = 2; render(); });
+      const backBtn = root.querySelector("#qBackBtn");
+      if (backBtn) backBtn.addEventListener("click", () => { step = 1; render(); });
+
+      const compChk = root.querySelector("#qIsCompany");
+      if (compChk) {
+        compChk.addEventListener("change", () => {
+          isCompany = compChk.checked;
+          const wrap = root.querySelector("#qCompanyWrap");
+          if (wrap) wrap.hidden = !isCompany;
+        });
+      }
+
+      const form = root.querySelector("#qForm");
+      if (form) {
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const first = root.querySelector("#qFirst").value.trim();
+          const last = root.querySelector("#qLast").value.trim();
+          const phone = root.querySelector("#qPhone").value.trim();
+          const email = root.querySelector("#qEmail").value.trim();
+          const comp = isCompany ? root.querySelector("#qCompany").value.trim() : "";
+          const notes = root.querySelector("#qNotes").value.trim();
+
+          fireConversion("Lead", { vehicle: selName, category: "Get A Quote 2-Step" });
+          const lines = lang === "ar"
+            ? [
+                "مرحباً فريق GWM سوريا (غسان عبود للسيارات)، أرغب بطلب عرض سعر رسمي ومزيد من التفاصيل:",
+                `- الموديل المطلوب: ${selName}`,
+                `- برنامج التمويل المفضّل: ${finLabel}`,
+                comp ? `- الشركة / المؤسسة: ${comp}` : null,
+                `- الاسم: ${first} ${last}`,
+                `- الهاتف: ${phone}`,
+                email ? `- البريد الإلكتروني: ${email}` : null,
+                notes ? `- ملاحظات: ${notes}` : null,
+                "(ملاحظة: طلب عرض سعر تجريبي من النسخة التفاعلية المقترحة لموقع GWM سوريا)"
+              ]
+            : [
+                "Hello GWM Syria (Ghassan Aboud Automotive), I would like to request an official quote and full details:",
+                `- Requested Model: ${selName}`,
+                `- Preferred Financing: ${finLabel}`,
+                comp ? `- Company / Org: ${comp}` : null,
+                `- Name: ${first} ${last}`,
+                `- Phone: ${phone}`,
+                email ? `- Email: ${email}` : null,
+                notes ? `- Notes: ${notes}` : null,
+                "(Note: Demo quote inquiry sent from the interactive redesign preview for GWM Syria)"
+              ];
+          const fb = root.querySelector("#qFeedback");
+          fb.hidden = false;
+          fb.textContent = lang === "ar"
+            ? "تم تجهيز طلب عرض السعر الرسمي وفتح محادثة واتساب المبيعات."
+            : "Your official quote request is ready and opened in sales WhatsApp.";
+          window.open(buildWhatsAppLink(lines), "_blank", "noopener");
+        });
+      }
+    };
+
+    window._rerenderPage = render;
+    render();
+  }
+
+  /* ================= BRAND & ENGINEERING PAGES (about-gwm, about-us, technology, innovation) ================= */
+  function initBrandPage() {
+    const root = document.getElementById("brandPageRoot");
+    if (!root) return;
+    const pageKey = root.dataset.page;
+
+    const render = () => {
+      if (pageKey === "aboutGwm") {
+        const p = DATA.brandPages.aboutGwm;
+        root.innerHTML = `
+          <section class="brand-hero">
+            <img src="${url("assets/about-gwm-hero.webp")}" alt="GWM Global" class="brand-hero-bg" width="1440" height="665">
+            <div class="brand-hero-scrim" aria-hidden="true"></div>
+            <div class="container brand-hero-inner">
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="${url("")}">${t("nav.home")}</a><span>/</span><span>${t("nav.about")}</span><span>/</span><span>${t("nav.aboutGwm")}</span>
+              </nav>
+              <span class="eyebrow" style="color:#cfd4de">${lang === "ar" ? p.eyebrowAr : p.eyebrowEn}</span>
+              <h1>${lang === "ar" ? p.titleAr : p.titleEn}</h1>
+              <p>${lang === "ar" ? p.leadAr : p.leadEn}</p>
+            </div>
+            <div class="container brand-kpi-wrap">
+              <div class="brand-kpi-strip">
+                ${p.kpis.map((k) => `<div class="brand-kpi-cell"><strong class="num ltr">${k.val}</strong><span>${lang === "ar" ? k.ar : k.en}</span></div>`).join("")}
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="container">
+              <div class="editorial-prose">
+                ${(lang === "ar" ? p.introAr : p.introEn).map((par) => `<p>${par}</p>`).join("")}
+              </div>
+            </div>
+          </section>
+
+          <section class="section section-stone">
+            <div class="container">
+              <div class="section-head">
+                <div>
+                  <span class="eyebrow">${lang === "ar" ? "الابتكار والبحث" : "GLOBAL R&D"}</span>
+                  <h2 class="section-title">${lang === "ar" ? p.rdHeadAr : p.rdHeadEn}</h2>
+                  <p class="section-sub">${lang === "ar" ? p.rdSubAr : p.rdSubEn}</p>
+                </div>
+                <a href="${url("innovation/")}" class="btn btn-outline">${t("nav.innovation")}</a>
+              </div>
+              <div class="feature-cards-3">
+                ${p.rdBlocks.map((b) => `
+                  <article class="feature-card">
+                    <img src="${url(b.img)}" alt="${lang === "ar" ? b.titleAr : b.titleEn}" loading="lazy">
+                    <div class="feature-card-body">
+                      <span class="pillar-num num">${b.num}</span>
+                      <h3>${lang === "ar" ? b.titleAr : b.titleEn}</h3>
+                      <p>${lang === "ar" ? b.bodyAr : b.bodyEn}</p>
+                    </div>
+                  </article>
+                `).join("")}
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="container">
+              <div class="section-head">
+                <div>
+                  <span class="eyebrow">${lang === "ar" ? "التصنيع والانتشار العالمي" : "GLOBAL FOOTPRINT"}</span>
+                  <h2 class="section-title">${lang === "ar" ? p.mfgHeadAr : p.mfgHeadEn}</h2>
+                </div>
+                <a href="${url("models/")}" class="btn btn-dark">${t("home.viewAll")}</a>
+              </div>
+              <div class="heritage-media" style="margin-bottom:28px">
+                <img src="${url("assets/gwm-mfg-strategy.webp")}" alt="GWM Global Manufacturing Strategy" loading="lazy" style="aspect-ratio:21/8">
+              </div>
+              <div class="feature-cards-3">
+                ${p.mfgBlocks.map((b) => `
+                  <article class="feature-card">
+                    <img src="${url(b.img)}" alt="${lang === "ar" ? b.titleAr : b.titleEn}" loading="lazy">
+                    <div class="feature-card-body">
+                      <span class="pillar-num num">${b.num}</span>
+                      <h3>${lang === "ar" ? b.titleAr : b.titleEn}</h3>
+                      <p>${lang === "ar" ? b.bodyAr : b.bodyEn}</p>
+                    </div>
+                  </article>
+                `).join("")}
+              </div>
+            </div>
+          </section>
+        `;
+      } else if (pageKey === "aboutUs") {
+        const p = DATA.brandPages.aboutUs;
+        root.innerHTML = `
+          <section class="brand-hero">
+            <img src="${url("assets/showroom-damascus.webp")}" alt="Ghassan Aboud Automotive Syria" class="brand-hero-bg" width="1440" height="810">
+            <div class="brand-hero-scrim" aria-hidden="true"></div>
+            <div class="container brand-hero-inner">
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="${url("")}">${t("nav.home")}</a><span>/</span><span>${t("nav.about")}</span><span>/</span><span>${t("nav.aboutUs")}</span>
+              </nav>
+              <span class="eyebrow" style="color:#cfd4de">${lang === "ar" ? p.eyebrowAr : p.eyebrowEn}</span>
+              <h1>${lang === "ar" ? p.titleAr : p.titleEn}</h1>
+              <p>${lang === "ar" ? p.leadAr : p.leadEn}</p>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="container">
+              <div class="heritage-grid" style="margin-bottom:44px">
+                <div>
+                  <span class="eyebrow">${lang === "ar" ? "30+ عاماً من الخبرة" : "30+ YEARS HERITAGE"}</span>
+                  <h2 class="section-title" style="margin-bottom:16px">${lang === "ar" ? p.welcomeTitleAr : p.welcomeTitleEn}</h2>
+                  ${(lang === "ar" ? p.welcomeAr : p.welcomeEn).map((par) => `<p class="section-sub" style="margin-bottom:14px">${par}</p>`).join("")}
+                  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+                    <a href="${url("contact/")}" class="btn btn-dark">${t("nav.contact")}</a>
+                    <a href="${url("book-a-test-drive/")}" class="btn btn-wa">${t("nav.testDrive")}</a>
+                  </div>
+                </div>
+                <div class="heritage-media">
+                  <img src="${url("assets/showroom-damascus.webp")}" alt="Ghassan Aboud Automotive Damascus Showroom" loading="lazy">
+                  <div class="heritage-caption">
+                    <span>${t("pdp.branchDam")}</span>
+                    <span class="ltr num">+963 942 000 884</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="two-col-layout" style="margin-bottom:44px">
+                <div class="form-card">
+                  <span class="eyebrow">${lang === "ar" ? "01" : "01"}</span>
+                  <h2>${lang === "ar" ? p.visionTitleAr : p.visionTitleEn}</h2>
+                  <p style="margin:0;font-size:14.5px;line-height:1.8">${lang === "ar" ? p.visionAr : p.visionEn}</p>
+                </div>
+                <div class="form-card">
+                  <span class="eyebrow">${lang === "ar" ? "02" : "02"}</span>
+                  <h2>${lang === "ar" ? p.missionTitleAr : p.missionTitleEn}</h2>
+                  <p style="margin:0;font-size:14.5px;line-height:1.8">${lang === "ar" ? p.missionAr : p.missionEn}</p>
+                </div>
+              </div>
+
+              <div class="section-head" style="margin-bottom:18px">
+                <div>
+                  <span class="eyebrow">${lang === "ar" ? "القيم المؤسسية" : "CORE VALUES"}</span>
+                  <h2 class="section-title">${lang === "ar" ? "قيم مجموعة غسان عبود للسيارات" : "Our Guiding Values"}</h2>
+                  <p class="section-sub">${lang === "ar" ? p.valuesSubAr : p.valuesSubEn}</p>
+                </div>
+              </div>
+              <div class="pillars-grid" style="margin-top:0">
+                ${p.values.map((v) => `
+                  <div class="pillar-card">
+                    <span class="pillar-num num" style="display:block;margin-bottom:10px">${v.num}</span>
+                    <h3>${lang === "ar" ? v.titleAr : v.titleEn}</h3>
+                    <p>${lang === "ar" ? v.descAr : v.descEn}</p>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </section>
+
+          <section class="section section-stone">
+            <div class="container">
+              <div class="chairman-box">
+                <div>
+                  <span class="eyebrow" style="color:#b7becb">${lang === "ar" ? "كلمة القيادة" : "LEADERSHIP"}</span>
+                  <h2>${lang === "ar" ? p.chairmanTitleAr : p.chairmanTitleEn}</h2>
+                  ${(lang === "ar" ? p.chairmanAr : p.chairmanEn).map((par) => `<p>${par}</p>`).join("")}
+                  <div class="chairman-sig">
+                    <strong>${lang === "ar" ? p.chairmanNameAr : p.chairmanNameEn}</strong>
+                    <span>${lang === "ar" ? p.chairmanRoleAr : p.chairmanRoleEn}</span>
+                  </div>
+                </div>
+                <img src="${url("assets/ga-heritage-slide.webp")}" alt="Ghassan Aboud Automotive" loading="lazy">
+              </div>
+            </div>
+          </section>
+        `;
+      } else if (pageKey === "technology") {
+        const p = DATA.brandPages.technology;
+        root.innerHTML = `
+          <section class="brand-hero">
+            <img src="${url("assets/h6-wide.webp")}" alt="GWM Technology" class="brand-hero-bg" width="1440" height="675">
+            <div class="brand-hero-scrim" aria-hidden="true"></div>
+            <div class="container brand-hero-inner">
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="${url("")}">${t("nav.home")}</a><span>/</span><span>${t("nav.about")}</span><span>/</span><span>${t("nav.technology")}</span>
+              </nav>
+              <span class="eyebrow" style="color:#cfd4de">${lang === "ar" ? p.eyebrowAr : p.eyebrowEn}</span>
+              <h1>${lang === "ar" ? p.titleAr : p.titleEn}</h1>
+              <p>${lang === "ar" ? p.leadAr : p.leadEn}</p>
+            </div>
+            <div class="container brand-kpi-wrap">
+              <div class="brand-kpi-strip">
+                ${p.kpis.map((k) => `<div class="brand-kpi-cell"><strong class="num ltr">${k.val}</strong><span>${lang === "ar" ? k.ar : k.en}</span></div>`).join("")}
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="container">
+              <div class="tech-stack">
+                ${p.sections.map((s, idx) => `
+                  <article class="tech-row ${idx % 2 === 1 ? "is-rev" : ""}">
+                    <div class="tech-row-media">
+                      <img src="${url(s.img)}" alt="${lang === "ar" ? s.titleAr : s.titleEn}" loading="lazy">
+                    </div>
+                    <div class="tech-row-body">
+                      <span class="eyebrow"><span class="num">${s.num}</span> | ${lang === "ar" ? s.tagAr : s.tagEn}</span>
+                      <h2>${lang === "ar" ? s.titleAr : s.titleEn}</h2>
+                      <p>${lang === "ar" ? s.bodyAr : s.bodyEn}</p>
+                      <ul class="tech-bullets">
+                        ${(lang === "ar" ? s.bulletsAr : s.bulletsEn).map((b) => `<li>${wrapNums(b)}</li>`).join("")}
+                      </ul>
+                    </div>
+                  </article>
+                `).join("")}
+              </div>
+            </div>
+          </section>
+
+          <section class="section section-stone">
+            <div class="container">
+              <div class="section-head">
+                <div>
+                  <span class="eyebrow">TANK / HAVAL / POER</span>
+                  <h2 class="section-title">${lang === "ar" ? p.syriaPlatformsTitleAr : p.syriaPlatformsTitleEn}</h2>
+                </div>
+                <a href="${url("innovation/")}" class="btn btn-outline">${t("nav.innovation")}</a>
+              </div>
+              <div class="feature-cards-3">
+                ${p.syriaPlatforms.map((pl) => `
+                  <article class="pillar-card" style="border:1px solid var(--border);border-top:3px solid var(--obsidian)">
+                    <span class="pillar-num num" style="display:block;margin-bottom:8px">${pl.code}</span>
+                    <h3 style="margin-bottom:8px">${lang === "ar" ? pl.titleAr : pl.titleEn}</h3>
+                    <p style="margin-bottom:16px">${wrapNums(lang === "ar" ? pl.descAr : pl.descEn)}</p>
+                    <a href="${url(pl.link)}" class="btn btn-dark btn-sm">${t("hero.ctaExplore")}</a>
+                  </article>
+                `).join("")}
+              </div>
+            </div>
+          </section>
+        `;
+      } else if (pageKey === "innovation") {
+        const p = DATA.brandPages.innovation;
+        root.innerHTML = `
+          <section class="brand-hero">
+            <img src="${url("assets/innov-hero.webp")}" alt="GWM Innovation" class="brand-hero-bg" width="1440" height="513">
+            <div class="brand-hero-scrim" aria-hidden="true"></div>
+            <div class="container brand-hero-inner">
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="${url("")}">${t("nav.home")}</a><span>/</span><span>${t("nav.about")}</span><span>/</span><span>${t("nav.innovation")}</span>
+              </nav>
+              <span class="eyebrow" style="color:#cfd4de">${lang === "ar" ? p.eyebrowAr : p.eyebrowEn}</span>
+              <h1>${lang === "ar" ? p.titleAr : p.titleEn}</h1>
+              <p>${lang === "ar" ? p.leadAr : p.leadEn}</p>
+            </div>
+            <div class="container brand-kpi-wrap">
+              <div class="brand-kpi-strip">
+                ${p.kpis.map((k) => `<div class="brand-kpi-cell"><strong class="num ltr">${k.val}</strong><span>${lang === "ar" ? k.ar : k.en}</span></div>`).join("")}
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="container">
+              <div class="section-head">
+                <div>
+                  <span class="eyebrow">R&amp;D INVESTMENT</span>
+                  <h2 class="section-title">${lang === "ar" ? p.investTitleAr : p.investTitleEn}</h2>
+                  <p class="section-sub" style="max-width:860px">${wrapNums(lang === "ar" ? p.investBodyAr : p.investBodyEn)}</p>
+                </div>
+                <a href="${url("technology/")}" class="btn btn-outline">${t("nav.technology")}</a>
+              </div>
+
+              <div class="feature-cards-3">
+                ${p.cards.map((c) => `
+                  <article class="feature-card">
+                    <img src="${url(c.img)}" alt="${lang === "ar" ? c.titleAr : c.titleEn}" loading="lazy">
+                    <div class="feature-card-body">
+                      <span class="pillar-num num">${c.num}</span>
+                      <h3>${lang === "ar" ? c.titleAr : c.titleEn}</h3>
+                      <p>${wrapNums(lang === "ar" ? c.bodyAr : c.bodyEn)}</p>
+                    </div>
+                  </article>
+                `).join("")}
+              </div>
+            </div>
+          </section>
+        `;
+      }
+    };
+
+    window._rerenderPage = render;
+    render();
   }
 
   /* ================= MODELS & COMPARISON PAGE (/models/) ================= */
@@ -514,7 +1377,7 @@
     let calcPrice = v.defaultCalcPrice;
     let calcDown = 30;
     let calcMonths = 48;
-    let calcRate = v.promoRate === 0 ? 0 : 5;
+    let calcRate = [0, 5, 10, 15].includes(v.promoRate) ? v.promoRate : 5;
 
     const render = () => {
       const name = lang === "ar" ? v.nameAr : v.nameEn;
@@ -534,7 +1397,7 @@
       ];
       const mainImg = galleryItems[selectedGalleryIdx] || galleryItems[0];
       const m = computeMurabaha(calcPrice, calcDown, calcMonths, calcRate);
-      const isPromoCrimson = v.promoRate === 0 || v.slug === "haval-jolion";
+      const isPromoCrimson = v.promoRate <= 10;
 
       root.innerHTML = `
         <div class="pdp-grid">
@@ -636,9 +1499,12 @@
                   <div class="calc-label-row">
                     <span>${t("pdp.rateLabel")}</span>
                   </div>
-                  <div class="rate-pills">
-                    <button type="button" class="rate-pill ${calcRate === 5 ? "active" : ""}" data-pdp-rate="5">${lang === "ar" ? 'مرابحة <span class="num">5%</span>' : '<span class="num">5%</span> Murabaha'}</button>
-                    <button type="button" class="rate-pill ${calcRate === 0 ? "active" : ""}" data-pdp-rate="0">${lang === "ar" ? 'مرابحة <span class="num">0%</span>' : '<span class="num">0%</span> Murabaha'}</button>
+                  <div class="rate-pills rate-pills-4">
+                    ${[0, 5, 10, 15].map((rt) => `
+                      <button type="button" class="rate-pill ${calcRate === rt ? "active" : ""}" data-pdp-rate="${rt}">
+                        <span class="num">${rt}%</span>
+                      </button>
+                    `).join("")}
                   </div>
                 </div>
 
@@ -678,6 +1544,10 @@
 
             <div class="pdp-cta-stack">
               <button type="button" class="btn btn-wa btn-block" id="pdpWaCta">${t("pdp.waCta")}</button>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <a href="${url(`book-a-test-drive/?model=${v.slug}`)}" class="btn btn-dark btn-sm">${t("offers.ctaTest")}</a>
+                <a href="${url(`get-a-quote/?model=${v.slug}&rate=${calcRate}`)}" class="btn btn-outline btn-sm">${t("nav.getQuote")}</a>
+              </div>
               <a href="${url(`models/?compare=${v.slug},${v.slug === "tank-300" ? "tank-500" : "tank-300"}#compareSection`)}" class="btn btn-outline btn-block">${t("pdp.compareBtn")}</a>
               <p class="pixel-note">Meta Pixel #${DATA.brand.pixelId} Lead Event Ready | GA4 ${DATA.brand.ga4Id}</p>
             </div>
@@ -750,7 +1620,9 @@
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const name = document.getElementById("asName").value.trim() || (lang === "ar" ? "عميل GWM" : "GWM Owner");
+      const first = document.getElementById("asFirstName").value.trim();
+      const last = document.getElementById("asLastName").value.trim();
+      const email = document.getElementById("asEmail").value.trim();
       const phone = document.getElementById("asPhone").value.trim();
       const model = modelSel.value;
       const srv = document.getElementById("asService").value;
@@ -758,29 +1630,34 @@
       const slot = document.getElementById("asTime").value;
       const plate = document.getElementById("asPlate").value.trim();
       const branch = document.getElementById("asBranch").value;
+      const notes = document.getElementById("asNotes").value.trim();
 
       fireConversion("Schedule", { vehicle: model, category: "After-Sales" });
       const lines = lang === "ar"
         ? [
             "مرحباً مركز خدمات ما بعد البيع GWM سوريا (غسان عبود للسيارات)، أرغب بحجز موعد صيانة:",
-            `- الاسم: ${name}`,
+            `- الاسم: ${first} ${last}`,
+            email ? `- البريد الإلكتروني: ${email}` : null,
             phone ? `- رقم التواصل: ${phone}` : null,
             `- طراز المركبة: ${model}`,
+            plate ? `- رقم اللوحة / الشاسيه: ${plate}` : null,
             `- نوع الخدمة: ${srv}`,
             `- المركز: ${branch}`,
             `- التاريخ والوقت المفضّل: ${date} | ${slot}`,
-            plate ? `- رقم اللوحة: ${plate}` : null,
+            notes ? `- ملاحظات إضافية: ${notes}` : null,
             "(ملاحظة: حجز تجريبي من النسخة التفاعلية المقترحة لموقع GWM سوريا)"
           ]
         : [
             "Hello GWM Syria After-Sales (Ghassan Aboud Automotive), I would like to book a service appointment:",
-            `- Name: ${name}`,
+            `- Name: ${first} ${last}`,
+            email ? `- Email: ${email}` : null,
             phone ? `- Phone: ${phone}` : null,
             `- Vehicle Model: ${model}`,
+            plate ? `- Plate / VIN: ${plate}` : null,
             `- Service Type: ${srv}`,
             `- Center: ${branch}`,
             `- Preferred Date & Time: ${date} | ${slot}`,
-            plate ? `- Plate Number: ${plate}` : null,
+            notes ? `- Notes: ${notes}` : null,
             "(Note: Demo service booking sent from the interactive redesign preview for GWM Syria)"
           ];
       const fb = document.getElementById("asFeedback");
@@ -795,7 +1672,7 @@
     populateModels();
   }
 
-  /* ================= SHOWROOM PAGE (/showroom/) ================= */
+  /* ================= CONTACT & SHOWROOM PAGE (/contact/ & /showroom/) ================= */
   function initShowroom() {
     const cardsWrap = document.getElementById("showroomCards");
     if (!cardsWrap) return;
@@ -838,37 +1715,54 @@
       }
     };
 
+    const compChk = document.getElementById("shIsCompany");
+    const compWrap = document.getElementById("shCompanyWrap");
+    if (compChk && compWrap) {
+      compChk.addEventListener("change", () => { compWrap.hidden = !compChk.checked; });
+    }
+
     const form = document.getElementById("showroomQuoteForm");
     if (form) {
       form.addEventListener("submit", (e) => {
         e.preventDefault();
-        const name = document.getElementById("shName").value.trim() || (lang === "ar" ? "زائر المعرض" : "Showroom Visitor");
+        const first = document.getElementById("shFirstName").value.trim();
+        const last = document.getElementById("shLastName").value.trim();
+        const email = document.getElementById("shEmail").value.trim();
+        const phone = document.getElementById("shPhone").value.trim();
+        const company = compChk && compChk.checked ? document.getElementById("shCompany").value.trim() : "";
         const model = modelSel.value;
         const branch = document.getElementById("shBranch").value;
         const notes = document.getElementById("shNotes").value.trim();
-        fireConversion("Lead", { vehicle: model, category: "Showroom Quote" });
+
+        fireConversion("Lead", { vehicle: model, category: "Contact Us Form" });
         const lines = lang === "ar"
           ? [
-              "مرحباً معرض GWM سوريا (غسان عبود للسيارات)، أرغب بطلب عرض سعر وتجربة قيادة:",
-              `- الاسم: ${name}`,
+              "مرحباً فريق GWM سوريا (غسان عبود للسيارات)، أرغب بالتواصل معكم:",
+              company ? `- الشركة / المؤسسة: ${company}` : null,
+              `- الاسم: ${first} ${last}`,
+              `- البريد الإلكتروني: ${email}`,
+              `- الهاتف: ${phone}`,
               `- الطراز المطلوب: ${model}`,
               `- المعرض: ${branch}`,
-              notes ? `- ملاحظات: ${notes}` : null,
-              "(ملاحظة: طلب تجريبي من النسخة التفاعلية المقترحة لموقع GWM سوريا)"
+              notes ? `- الرسالة: ${notes}` : null,
+              "(ملاحظة: رسالة تجريبية من النسخة التفاعلية المقترحة لموقع GWM سوريا)"
             ]
           : [
-              "Hello GWM Syria Showroom (Ghassan Aboud Automotive), I would like to request a quote and test drive:",
-              `- Name: ${name}`,
-              `- Preferred Model: ${model}`,
+              "Hello GWM Syria Team (Ghassan Aboud Automotive), I would like to get in touch:",
+              company ? `- Company / Org: ${company}` : null,
+              `- Name: ${first} ${last}`,
+              `- Email: ${email}`,
+              `- Phone: ${phone}`,
+              `- Model of Interest: ${model}`,
               `- Showroom: ${branch}`,
-              notes ? `- Notes: ${notes}` : null,
+              notes ? `- Message: ${notes}` : null,
               "(Note: Demo inquiry sent from the interactive redesign preview for GWM Syria)"
             ];
         const fb = document.getElementById("shFeedback");
         fb.hidden = false;
         fb.textContent = lang === "ar"
-          ? "تم تجهيز طلبك وفتح محادثة واتساب المعرض."
-          : "Your request is ready and opened in showroom WhatsApp.";
+          ? "تم تجهيز رسالتك وفتح محادثة واتساب فريق GWM سوريا."
+          : "Your inquiry is ready and opened in GWM Syria WhatsApp.";
         window.open(buildWhatsAppLink(lines), "_blank", "noopener");
       });
     }
@@ -893,15 +1787,6 @@
     }
   });
 
-  const headerWa = document.getElementById("headerTestDriveBtn");
-  if (headerWa) {
-    headerWa.addEventListener("click", () => {
-      openVehicleWhatsApp({
-        vehicle: lang === "ar" ? "حجز تجربة قيادة في صالة حرستا" : "Test Drive Booking at Harasta Showroom",
-        branch: t("pdp.branchDam")
-      });
-    });
-  }
   const mobileWa = document.getElementById("mobileTestDriveBtn");
   if (mobileWa) {
     mobileWa.addEventListener("click", () => {
@@ -933,6 +1818,10 @@
 
   applyStaticI18n();
   initHome();
+  initOffersPage();
+  initTestDriveWizard();
+  initQuoteWizard();
+  initBrandPage();
   initModelsPage();
   initVehicleDetail();
   initAfterSales();
