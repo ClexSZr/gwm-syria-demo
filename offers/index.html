@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07090d">
+  <script>document.documentElement.classList.add("js");</script>
   <title>العروض وبرامج المرابحة | GWM سوريا | غسان عبود للسيارات</title>
   <meta name="description" content="تصفّح عروض المرابحة الرسمية من GWM سوريا (0%، 5%، 10%، 15%) على TANK 500 و TANK 300 و HAVAL Jolion و H9 و H6 و POER و WINGLE مع حاسبة الأقساط التفاعلية.">
   <meta property="og:title" content="العروض وبرامج المرابحة | GWM سوريا | غسان عبود للسيارات">
@@ -13,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cairo:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../vendor/lenis.css">
   <link rel="stylesheet" href="../styles.css">
   
 </head>
@@ -69,6 +72,7 @@
         </button>
       </div>
     </div>
+    <div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true"></div>
 
     <div class="mobile-drawer" id="mobileDrawer">
       <div class="container">
@@ -111,9 +115,9 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section section-light">
       <div class="container">
-        <div class="filter-bar">
+        <div class="filter-bar" data-reveal>
           <div class="filter-pills" id="offersRateFilter" role="tablist"></div>
           <div class="filter-controls">
             <a href="../book-a-test-drive/" class="btn btn-wa btn-sm" data-i18n="nav.testDrive">احجز تجربة قيادة</a>
@@ -127,7 +131,7 @@
     
     <section class="section section-dark" id="murabahaCalc">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head" data-reveal>
           <div>
             <span class="eyebrow" data-i18n="home.calcEyebrow">حاسبة تمويل فورية</span>
             <h2 class="section-title" data-i18n="home.calcTitle">حاسبة المرابحة التفاعلية (0% إلى 15%)</h2>
@@ -137,7 +141,7 @@
         </div>
 
         <div class="calc-grid">
-          <div class="calc-panel">
+          <div class="calc-panel" data-reveal style="--i: 0">
             <div class="calc-row">
               <div class="calc-label-row"><label for="homeCalcModel" data-i18n="as.model">طراز المركبة</label></div>
               <select id="homeCalcModel" class="calc-select"></select>
@@ -178,7 +182,7 @@
             </div>
           </div>
 
-          <div class="calc-summary">
+          <div class="calc-summary" data-reveal style="--i: 1">
             <div>
               <div class="calc-preview-car">
                 <img id="homeCalcImg" src="../assets/jolion-red.webp" alt="Haval Jolion" width="118" height="72" loading="lazy">
@@ -218,7 +222,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-grid footer-grid-5">
+      <div class="footer-grid footer-grid-5" data-reveal>
         <div class="footer-col">
           <div class="footer-logos">
             <img src="../assets/gwm-mark.webp" alt="GWM" width="96" height="24">
@@ -269,6 +273,10 @@
         </div>
       </div>
 
+      <div class="footer-wordmark-band" aria-hidden="true">
+        <span class="footer-wordmark ltr" data-fit-wordmark>GWM SYRIA</span>
+      </div>
+
       <div class="footer-bottom">
         <span data-i18n="footer.copy">© 2026 جي دبليو إم سوريا، غسان عبود للسيارات. جميع الحقوق محفوظة.</span>
         <span class="footer-demo-note" data-i18n="ribbon.text">نسخة عرض حية مقترحة لموقع GWM سوريا (غسان عبود للمركبات)</span>
@@ -276,7 +284,9 @@
     </div>
   </footer>
 
+  <script src="../vendor/lenis.min.js"></script>
   <script src="../data.js"></script>
+  <script src="../scroll-engine.js"></script>
   <script src="../app.js"></script>
 </body>
 </html>

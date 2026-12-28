@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07090d">
+  <script>document.documentElement.classList.add("js");</script>
   <title>المعارض والتواصل | GWM سوريا | أوتوستراد حرستا، دمشق وحلب</title>
   <meta name="description" content="موقع صالة GWM سوريا (غسان عبود للسيارات) على أوتوستراد حرستا بدمشق وفرع حلب حي الفرقان مع التواصل المباشر عبر واتساب.">
   <meta property="og:title" content="المعارض والتواصل | GWM سوريا | أوتوستراد حرستا، دمشق وحلب">
@@ -13,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cairo:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../vendor/lenis.css">
   <link rel="stylesheet" href="../styles.css">
   
 </head>
@@ -69,6 +72,7 @@
         </button>
       </div>
     </div>
+    <div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true"></div>
 
     <div class="mobile-drawer" id="mobileDrawer">
       <div class="container">
@@ -111,11 +115,11 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section section-light">
       <div class="container two-col-layout">
         <div class="showroom-cards" id="showroomCards"></div>
 
-        <div class="form-card">
+        <div class="form-card" data-reveal style="--i: 1">
           <span class="eyebrow" data-i18n="nav.contact">تواصل معنا</span>
           <h2 data-i18n="sh.quoteTitle">تواصل مع فريق جي دبليو إم</h2>
           <p data-i18n="sh.quoteSub">سواء كنت فرداً أو شركة، أرسل استفسارك وسيتواصل معك مستشار المبيعات مباشرة عبر واتساب أو البريد الرسمي.</p>
@@ -175,7 +179,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-grid footer-grid-5">
+      <div class="footer-grid footer-grid-5" data-reveal>
         <div class="footer-col">
           <div class="footer-logos">
             <img src="../assets/gwm-mark.webp" alt="GWM" width="96" height="24">
@@ -226,6 +230,10 @@
         </div>
       </div>
 
+      <div class="footer-wordmark-band" aria-hidden="true">
+        <span class="footer-wordmark ltr" data-fit-wordmark>GWM SYRIA</span>
+      </div>
+
       <div class="footer-bottom">
         <span data-i18n="footer.copy">© 2026 جي دبليو إم سوريا، غسان عبود للسيارات. جميع الحقوق محفوظة.</span>
         <span class="footer-demo-note" data-i18n="ribbon.text">نسخة عرض حية مقترحة لموقع GWM سوريا (غسان عبود للمركبات)</span>
@@ -233,7 +241,9 @@
     </div>
   </footer>
 
+  <script src="../vendor/lenis.min.js"></script>
   <script src="../data.js"></script>
+  <script src="../scroll-engine.js"></script>
   <script src="../app.js"></script>
 </body>
 </html>

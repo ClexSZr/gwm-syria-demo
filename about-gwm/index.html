@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07090d">
+  <script>document.documentElement.classList.add("js");</script>
   <title>نبذة عن شركة جريت وول موتورز (GWM) | GWM سوريا</title>
   <meta name="description" content="تعرّف على مجموعة جريت وول موتورز (GWM): البحث والتطوير العالمي، تقنيات الطاقة الجديدة، إنترنت المركبات، واستراتيجية التصنيع العالمية 9+5.">
   <meta property="og:title" content="نبذة عن شركة جريت وول موتورز (GWM) | GWM سوريا">
@@ -13,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cairo:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../vendor/lenis.css">
   <link rel="stylesheet" href="../styles.css">
   
 </head>
@@ -69,6 +72,7 @@
         </button>
       </div>
     </div>
+    <div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true"></div>
 
     <div class="mobile-drawer" id="mobileDrawer">
       <div class="container">
@@ -101,7 +105,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-grid footer-grid-5">
+      <div class="footer-grid footer-grid-5" data-reveal>
         <div class="footer-col">
           <div class="footer-logos">
             <img src="../assets/gwm-mark.webp" alt="GWM" width="96" height="24">
@@ -152,6 +156,10 @@
         </div>
       </div>
 
+      <div class="footer-wordmark-band" aria-hidden="true">
+        <span class="footer-wordmark ltr" data-fit-wordmark>GWM SYRIA</span>
+      </div>
+
       <div class="footer-bottom">
         <span data-i18n="footer.copy">© 2026 جي دبليو إم سوريا، غسان عبود للسيارات. جميع الحقوق محفوظة.</span>
         <span class="footer-demo-note" data-i18n="ribbon.text">نسخة عرض حية مقترحة لموقع GWM سوريا (غسان عبود للمركبات)</span>
@@ -159,7 +167,9 @@
     </div>
   </footer>
 
+  <script src="../vendor/lenis.min.js"></script>
   <script src="../data.js"></script>
+  <script src="../scroll-engine.js"></script>
   <script src="../app.js"></script>
 </body>
 </html>

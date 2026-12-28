@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07090d">
+  <script>document.documentElement.classList.add("js");</script>
   <title>هافال H6 (Haval H6) | GWM سوريا | غسان عبود للسيارات</title>
   <meta name="description" content="إرث يثق به الملايين: تجمع هافال H6 الجديدة بين التصميم الجريء والمساحة العائلية الرحبة ومحرك 2.0 لتر توربو بقوة 228 حصان وشاشة 14.6 بوصة.">
   <meta property="og:title" content="هافال H6 (Haval H6) | GWM سوريا | غسان عبود للسيارات">
@@ -13,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cairo:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="stylesheet" href="../../vendor/lenis.css">
   <link rel="stylesheet" href="../../styles.css">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"Car","name":"Haval H6","brand":{"@type":"Brand","name":"HAVAL"},"description":"A legacy millions trust. The all-new Haval H6 blends bold styling, generous family comfort, a 2.0L turbo engine, and a 14.6-inch smart infotainment system.","seatingCapacity":5,"fuelType":"Petrol","driveWheelConfiguration":"2WD (FWD)","vehicleEngine":{"@type":"EngineSpecification","name":"2.0L Turbocharged","enginePower":{"@type":"QuantitativeValue","value":228,"unitCode":"BHP"}}}</script>
 </head>
@@ -69,6 +72,7 @@
         </button>
       </div>
     </div>
+    <div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true"></div>
 
     <div class="mobile-drawer" id="mobileDrawer">
       <div class="container">
@@ -112,7 +116,7 @@
         </div>
       </section>
 
-      <section class="section" style="padding-top:28px">
+      <section class="section section-light" style="padding-top:28px">
         <div class="container">
           <div id="pdpRoot" data-slug="haval-h6"></div>
         </div>
@@ -120,7 +124,7 @@
 
       <section class="section section-stone">
         <div class="container">
-          <div class="section-head">
+          <div class="section-head" data-reveal>
             <div>
               <span class="eyebrow" data-i18n="home.lineupEyebrow">التشكيلة الرسمية 2026</span>
               <h2 class="section-title" data-i18n="pdp.relatedTitle">طرازات أخرى من GWM سوريا</h2>
@@ -134,7 +138,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-grid footer-grid-5">
+      <div class="footer-grid footer-grid-5" data-reveal>
         <div class="footer-col">
           <div class="footer-logos">
             <img src="../../assets/gwm-mark.webp" alt="GWM" width="96" height="24">
@@ -185,6 +189,10 @@
         </div>
       </div>
 
+      <div class="footer-wordmark-band" aria-hidden="true">
+        <span class="footer-wordmark ltr" data-fit-wordmark>GWM SYRIA</span>
+      </div>
+
       <div class="footer-bottom">
         <span data-i18n="footer.copy">© 2026 جي دبليو إم سوريا، غسان عبود للسيارات. جميع الحقوق محفوظة.</span>
         <span class="footer-demo-note" data-i18n="ribbon.text">نسخة عرض حية مقترحة لموقع GWM سوريا (غسان عبود للمركبات)</span>
@@ -192,7 +200,9 @@
     </div>
   </footer>
 
+  <script src="../../vendor/lenis.min.js"></script>
   <script src="../../data.js"></script>
+  <script src="../../scroll-engine.js"></script>
   <script src="../../app.js"></script>
 </body>
 </html>

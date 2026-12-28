@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07090d">
+  <script>document.documentElement.classList.add("js");</script>
   <title>الموديلات والمقارنة | GWM سوريا | غسان عبود للسيارات</title>
   <meta name="description" content="تصفّح كافة طرازات GWM و HAVAL و TANK و POER الـ 13 في سوريا مع فلترة فورية وأداة مقارنة جنباً إلى جنب.">
   <meta property="og:title" content="الموديلات والمقارنة | GWM سوريا | غسان عبود للسيارات">
@@ -13,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Cairo:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../vendor/lenis.css">
   <link rel="stylesheet" href="../styles.css">
   
 </head>
@@ -69,6 +72,7 @@
         </button>
       </div>
     </div>
+    <div class="scroll-progress-bar" id="scrollProgressBar" aria-hidden="true"></div>
 
     <div class="mobile-drawer" id="mobileDrawer">
       <div class="container">
@@ -111,9 +115,9 @@
       </div>
     </section>
 
-    <section class="section" style="padding-bottom:36px">
+    <section class="section section-light" style="padding-bottom:36px">
       <div class="container">
-        <div class="filter-bar">
+        <div class="filter-bar" data-reveal>
           <div class="filter-pills" id="modelsCatPills" role="tablist"></div>
           <div class="filter-controls">
             <input type="search" id="filterSearch" class="filter-input" placeholder="ابحث باسم السيارة مثل Tank 300 أو Jolion..." data-i18n-placeholder="models.searchPh" aria-label="Search models">
@@ -142,14 +146,14 @@
 
     <section class="section section-stone" id="compareSection">
       <div class="container">
-        <div class="section-head">
+        <div class="section-head" data-reveal>
           <div>
             <span class="eyebrow" data-i18n="cmp.eyebrow">مقارنة فورية جنباً إلى جنب</span>
             <h2 class="section-title" data-i18n="cmp.title">قارن بين أي طرازين من GWM سوريا</h2>
           </div>
         </div>
 
-        <div class="compare-box">
+        <div class="compare-box" data-reveal>
           <div class="compare-selectors">
             <div class="compare-picker">
               <label for="cmpSelectA" data-i18n="cmp.carA">السيارة الأولى</label>
@@ -172,7 +176,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-grid footer-grid-5">
+      <div class="footer-grid footer-grid-5" data-reveal>
         <div class="footer-col">
           <div class="footer-logos">
             <img src="../assets/gwm-mark.webp" alt="GWM" width="96" height="24">
@@ -223,6 +227,10 @@
         </div>
       </div>
 
+      <div class="footer-wordmark-band" aria-hidden="true">
+        <span class="footer-wordmark ltr" data-fit-wordmark>GWM SYRIA</span>
+      </div>
+
       <div class="footer-bottom">
         <span data-i18n="footer.copy">© 2026 جي دبليو إم سوريا، غسان عبود للسيارات. جميع الحقوق محفوظة.</span>
         <span class="footer-demo-note" data-i18n="ribbon.text">نسخة عرض حية مقترحة لموقع GWM سوريا (غسان عبود للمركبات)</span>
@@ -230,7 +238,9 @@
     </div>
   </footer>
 
+  <script src="../vendor/lenis.min.js"></script>
   <script src="../data.js"></script>
+  <script src="../scroll-engine.js"></script>
   <script src="../app.js"></script>
 </body>
 </html>

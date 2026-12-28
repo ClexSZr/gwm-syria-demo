@@ -1,5 +1,6 @@
 (() => {
   const DATA = window.GWM_DATA;
+  const SCROLL = window.GWM_SCROLL;
   if (!DATA) return;
 
   const ROOT = document.body.dataset.root || "./";
@@ -72,14 +73,14 @@
     return { downPayment, principal, totalFinanced, monthly };
   }
 
-  function renderVehicleCard(v, compareSelected = []) {
+  function renderVehicleCard(v, compareSelected = [], idx = 0) {
     const name = lang === "ar" ? v.nameAr : v.nameEn;
     const tagline = lang === "ar" ? v.taglineAr : v.taglineEn;
     const promo = lang === "ar" ? v.promoLabelAr : v.promoLabelEn;
     const isPromoCrimson = v.promoRate === 0 || v.promoRate === 5 || v.promoRate === 10;
     const inCmp = compareSelected.includes(v.slug);
     return `
-      <article class="vehicle-card">
+      <article class="vehicle-card" data-reveal style="--i:${idx % 3}">
         <a href="${url(`models/${v.slug}/`)}" class="v-stage">
           <div class="v-badges">
             <span class="v-brand-tag">${v.brand}</span>
@@ -139,16 +140,6 @@
       const k = el.getAttribute("data-i18n-placeholder");
       if (DATA.i18n[lang][k]) el.setAttribute("placeholder", DATA.i18n[lang][k]);
     });
-  }
-
-  /* ================= HEADER SCROLL TRANSITION ================= */
-  const siteHeader = document.getElementById("siteHeader");
-  if (siteHeader && document.body.classList.contains("is-home")) {
-    const syncHeaderScroll = () => {
-      siteHeader.classList.toggle("is-scrolled", window.scrollY > 36);
-    };
-    window.addEventListener("scroll", syncHeaderScroll, { passive: true });
-    syncHeaderScroll();
   }
 
   /* ================= SHARED INTERACTIVE MURABAHA CALCULATOR (HOME + OFFERS) ================= */
@@ -240,33 +231,73 @@
     return { refresh, selectOffer };
   }
 
-  /* ================= HOME PAGE ================= */
+  /* ================= HOME PAGE: 3 PINNED SCROLL STAGES + LINEUP + CALCULATOR ================= */
   let activeSlide = 0;
   let activeHomeCat = "suv";
   function initHome() {
+    const heroStage = document.getElementById("heroStage");
     const heroTitle = document.getElementById("heroTitle");
-    if (!heroTitle) return;
+    if (!heroStage || !heroTitle || !SCROLL) return;
 
     sharedCalcApi = initSharedCalculator();
 
-    const renderSlide = (idx, immediate = false) => {
-      activeSlide = (idx + DATA.heroSlides.length) % DATA.heroSlides.length;
-      const s = DATA.heroSlides[activeSlide];
-      const img = document.getElementById("heroBgImg");
-      const nextSrc = url(s.img);
-      if (immediate) {
-        img.src = nextSrc;
-        img.alt = lang === "ar" ? s.titleAr : s.titleEn;
-        img.style.opacity = "1";
-      } else {
-        img.style.opacity = "0.28";
-        setTimeout(() => {
-          img.src = nextSrc;
-          img.alt = lang === "ar" ? s.titleAr : s.titleEn;
-          img.style.opacity = "1";
-        }, 110);
+    // Live Damascus showroom clock readout
+    const clockEl = document.getElementById("heroDamascusClock");
+    const updateDamascusClock = () => {
+      if (!clockEl) return;
+      try {
+        const now = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Damascus" });
+        clockEl.textContent = `${now} DAMASCUS`;
+      } catch {
+        clockEl.textContent = "DAMASCUS HQ";
       }
+    };
+    updateDamascusClock();
+    setInterval(updateDamascusClock, 60000);
 
+    // ---- STAGE 1: PINNED 4-CHAPTER CINEMATIC SHOWROOM (360svh) ----
+    // 0.00-0.25 Haval Jolion | 0.25-0.50 Tank 500 | 0.50-0.75 Tank 300 | 0.75-1.00 Tank 700
+    const heroLayers = [...heroStage.querySelectorAll("[data-hero-layer]")];
+    const heroCopyEl = document.getElementById("heroCopyBlock");
+    const heroCueEl = document.getElementById("heroScrollCue");
+    const N = DATA.heroSlides.length;
+
+    const jumpToChapter = (idx) => {
+      const targetIdx = (idx + N) % N;
+      if (SCROLL.isReduced()) {
+        currentHeroChapter = targetIdx;
+        renderChapterCopy(targetIdx);
+        heroLayers.forEach((layer, i) => {
+          layer.style.opacity = i === targetIdx ? "1" : "0";
+          layer.style.transform = "none";
+        });
+        document.querySelectorAll("[data-tab-fill]").forEach((fill, i) => {
+          fill.style.transform = `scaleX(${i <= targetIdx ? 1 : 0})`;
+        });
+        return;
+      }
+      const stageTop = heroStage.getBoundingClientRect().top + window.scrollY;
+      const span = Math.max(1, heroStage.offsetHeight - window.innerHeight);
+      const targetP = targetIdx === 0 ? 0 : (targetIdx + 0.28) / N;
+      SCROLL.scrollToTarget(stageTop + targetP * span, { duration: 1.05 });
+    };
+
+    const renderHeroTabs = () => {
+      const tabsEl = document.getElementById("heroTabs");
+      tabsEl.innerHTML = DATA.heroSlides.map((sl, i) => `
+        <button type="button" class="hero-tab ${i === activeSlide ? "active" : ""}" data-slide="${i}">
+          <span class="hero-tab-track"><span class="hero-tab-fill" data-tab-fill="${i}"></span></span>
+          ${lang === "ar" ? sl.tabAr : sl.tabEn}
+        </button>
+      `).join("");
+      tabsEl.querySelectorAll("[data-slide]").forEach((b) => {
+        b.addEventListener("click", () => jumpToChapter(Number(b.dataset.slide)));
+      });
+    };
+
+    const renderChapterCopy = (idx) => {
+      activeSlide = idx;
+      const s = DATA.heroSlides[idx];
       document.getElementById("heroBadge").textContent = lang === "ar" ? s.badgeAr : s.badgeEn;
       heroTitle.textContent = lang === "ar" ? s.titleAr : s.titleEn;
       document.getElementById("heroSub").textContent = lang === "ar" ? s.subAr : s.subEn;
@@ -277,23 +308,95 @@
           <span class="hero-spec-v">${wrapNums(lang === "ar" ? sp.vAr : sp.vEn)}</span>
         </div>
       `).join("");
-
       const counterEl = document.getElementById("heroCounter");
       if (counterEl) {
-        counterEl.textContent = `${String(activeSlide + 1).padStart(2, "0")} / ${String(DATA.heroSlides.length).padStart(2, "0")}`;
+        counterEl.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(N).padStart(2, "0")}`;
       }
-
-      const tabsEl = document.getElementById("heroTabs");
-      tabsEl.innerHTML = DATA.heroSlides.map((sl, i) => `
-        <button type="button" class="hero-tab ${i === activeSlide ? "active" : ""}" data-slide="${i}">
-          ${lang === "ar" ? sl.tabAr : sl.tabEn}
-        </button>
-      `).join("");
-      tabsEl.querySelectorAll("[data-slide]").forEach((b) => {
-        b.addEventListener("click", () => renderSlide(Number(b.dataset.slide), false));
+      document.querySelectorAll("#heroTabs .hero-tab").forEach((el, i) => {
+        el.classList.toggle("active", i === idx);
       });
     };
 
+    let currentHeroChapter = -1;
+    const driveHero = (p) => {
+      const reduced = SCROLL.isReduced();
+      if (reduced) {
+        if (currentHeroChapter < 0) {
+          currentHeroChapter = 0;
+          renderChapterCopy(0);
+          heroLayers.forEach((layer, i) => {
+            layer.style.opacity = i === 0 ? "1" : "0";
+            layer.style.transform = "none";
+          });
+          document.querySelectorAll("[data-tab-fill]").forEach((fill, i) => {
+            fill.style.transform = `scaleX(${i === 0 ? 1 : 0})`;
+          });
+        }
+        return;
+      }
+      const scaled = p * N;
+      const idx = SCROLL.clamp(Math.floor(scaled), 0, N - 1);
+      const local = SCROLL.clamp(scaled - idx, 0, 1);
+
+      if (idx !== currentHeroChapter) {
+        currentHeroChapter = idx;
+        renderChapterCopy(idx);
+      }
+
+      // Fade scroll cue out once the visitor starts scrolling
+      if (heroCueEl) {
+        heroCueEl.style.opacity = String(1 - SCROLL.range(p, 0, 0.08));
+      }
+
+      // GPU-composited Ken Burns parallax + cross-dissolve across all 4 vehicle frames
+      heroLayers.forEach((layer, i) => {
+        const segStart = i / N;
+        const segEnd = (i + 1) / N;
+        const fadeW = 0.065;
+        let op = 0;
+        if (i === 0) {
+          op = 1 - SCROLL.smoothstep(SCROLL.range(p, segEnd - fadeW, segEnd + fadeW * 0.5));
+        } else if (i === N - 1) {
+          op = SCROLL.smoothstep(SCROLL.range(p, segStart - fadeW, segStart + fadeW * 0.5));
+        } else {
+          const fadeIn = SCROLL.smoothstep(SCROLL.range(p, segStart - fadeW, segStart + fadeW * 0.5));
+          const fadeOut = 1 - SCROLL.smoothstep(SCROLL.range(p, segEnd - fadeW, segEnd + fadeW * 0.5));
+          op = fadeIn * fadeOut;
+        }
+        const segProg = SCROLL.range(p, Math.max(0, segStart - fadeW), Math.min(1, segEnd + fadeW));
+        const sc = reduced ? 1 : SCROLL.lerp(1.0, 1.09, segProg);
+        const ty = reduced ? 0 : SCROLL.lerp(1.5, -2.5, segProg);
+        layer.style.opacity = String(op);
+        layer.style.transform = `translate3d(0, ${ty}%, 0) scale(${sc})`;
+      });
+
+      // Subtle resolving lift on headline during each chapter hold (always 100% legible at rest p=0)
+      if (heroCopyEl && !reduced) {
+        const holdIn = idx === 0 ? 1 : SCROLL.easeOutCubic(SCROLL.range(local, 0, 0.16));
+        const liftY = idx === 0 ? 0 : SCROLL.lerp(14, 0, holdIn);
+        heroCopyEl.style.opacity = String(SCROLL.lerp(0.65, 1, holdIn));
+        heroCopyEl.style.transform = `translate3d(0, ${liftY}px, 0)`;
+      }
+
+      // Continuous crimson fill across the 4 chapter tabs
+      document.querySelectorAll("[data-tab-fill]").forEach((fill, i) => {
+        const k = i < idx ? 1 : i === idx ? Math.max(0.08, local) : 0;
+        fill.style.transform = `scaleX(${k})`;
+      });
+    };
+
+    renderHeroTabs();
+    SCROLL.drive(heroStage, driveHero);
+
+    document.getElementById("heroPrev").addEventListener("click", () => jumpToChapter(activeSlide - 1));
+    document.getElementById("heroNext").addEventListener("click", () => jumpToChapter(activeSlide + 1));
+    document.getElementById("heroWaCta").addEventListener("click", () => {
+      const s = DATA.heroSlides[activeSlide];
+      const v = DATA.vehicles.find((x) => x.slug === s.slug) || DATA.vehicles[0];
+      openVehicleWhatsApp({ vehicle: v, branch: t("pdp.branchDam") });
+    });
+
+    // ---- ORDINARY SECTION 1: LINEUP ----
     const renderLineup = () => {
       const tabWrap = document.getElementById("homeCatTabs");
       const grid = document.getElementById("homeVehicleGrid");
@@ -316,21 +419,204 @@
       });
 
       const list = DATA.vehicles.filter((v) => v.cat === activeHomeCat);
-      grid.innerHTML = list.map((v) => renderVehicleCard(v)).join("");
+      grid.innerHTML = list.map((v, idx) => renderVehicleCard(v, [], idx)).join("");
     };
 
-    document.getElementById("heroPrev").addEventListener("click", () => renderSlide(activeSlide - 1, false));
-    document.getElementById("heroNext").addEventListener("click", () => renderSlide(activeSlide + 1, false));
-    document.getElementById("heroWaCta").addEventListener("click", () => {
-      const s = DATA.heroSlides[activeSlide];
-      const v = DATA.vehicles.find((x) => x.slug === s.slug) || DATA.vehicles[0];
-      openVehicleWhatsApp({ vehicle: v, branch: t("pdp.branchDam") });
-    });
+    // ---- STAGE 2: PINNED SIDEWAYS MURABAHA REEL (320svh) ----
+    const reelStage = document.getElementById("offersReel");
+    const reelTrack = document.getElementById("reelTrack");
+    const reelViewport = document.getElementById("reelViewport");
+    const reelBarFill = document.getElementById("reelBarFill");
+    const reelNow = document.getElementById("reelNow");
+
+    const renderReelCards = () => {
+      if (!reelTrack) return;
+      reelTrack.innerHTML = DATA.offers.map((o, i) => {
+        const v = DATA.vehicles.find((x) => x.slug === o.slug) || DATA.vehicles[0];
+        const est = computeMurabaha(o.defaultPrice, 30, 48, o.rate);
+        return `
+          <li class="reel-card">
+            <article class="reel-card-box">
+              <div class="reel-frame">
+                <img src="${url(o.img)}" alt="${lang === "ar" ? o.titleAr : o.titleEn}" width="640" height="400" loading="lazy" decoding="async">
+                <span class="reel-tag">${wrapNums(lang === "ar" ? o.rateLabelAr : o.rateLabelEn)}</span>
+                <span class="reel-idx num ltr">0${i + 1}</span>
+              </div>
+              <div class="reel-body">
+                <span class="reel-brand">${o.brand}</span>
+                <h3>${lang === "ar" ? o.titleAr : o.titleEn}</h3>
+                <div class="reel-metrics">
+                  <span><strong class="num">${v.hp}</strong> ${t("card.hp")}</span>
+                  <span><strong class="num">${v.torque}</strong> ${t("card.nm")}</span>
+                  <span class="num ltr"><strong>${fmtUSD(est.monthly)}</strong>/mo</span>
+                </div>
+                <div class="reel-card-links">
+                  <a href="${url(`models/${o.slug}/`)}" class="btn btn-white btn-xs">${t("hero.ctaExplore")}</a>
+                  <a href="${url(`book-a-test-drive/?model=${o.slug}`)}" class="btn btn-wa btn-xs">${t("offers.ctaTest")}</a>
+                </div>
+              </div>
+            </article>
+          </li>
+        `;
+      }).join("");
+    };
+
+    if (reelStage && reelTrack) {
+      renderReelCards();
+      SCROLL.drive(reelStage, (p) => {
+        const cards = [...reelTrack.querySelectorAll(".reel-card")];
+        const imgs = cards.map((c) => c.querySelector(".reel-frame img"));
+        if (!cards.length) return;
+
+        const reduced = SCROLL.isReduced();
+        if (reduced) {
+          reelTrack.style.transform = "none";
+          cards.forEach((c, i) => {
+            c.style.opacity = "1";
+            c.style.transform = "none";
+            if (imgs[i]) imgs[i].style.transform = "none";
+          });
+          if (reelBarFill) reelBarFill.style.transform = "scaleX(1)";
+          if (reelNow) reelNow.textContent = "06";
+          return;
+        }
+
+        const vw = window.innerWidth;
+        const isRtl = document.documentElement.dir === "rtl";
+        const k = SCROLL.range(p, 0.04, 0.96);
+        const visW = reelViewport ? reelViewport.clientWidth : vw;
+        const maxTravel = Math.max(0, reelTrack.scrollWidth - visW);
+        const tx = isRtl ? k * maxTravel : -k * maxTravel;
+        reelTrack.style.transform = `translate3d(${tx}px, 0, 0)`;
+
+        const focusX = vw * 0.5;
+        let nearest = 0;
+        let best = Infinity;
+        const rects = cards.map((c) => c.getBoundingClientRect());
+        rects.forEach((r, i) => {
+          const off = (r.left + r.width / 2 - focusX) / vw;
+          const a = SCROLL.clamp(Math.abs(off) * 1.15);
+          cards[i].style.opacity = String(1 - a * 0.34);
+          cards[i].style.transform = `scale(${1 - a * 0.04})`;
+          if (imgs[i]) {
+            imgs[i].style.transform = `translate3d(${off * -42}px, 0, 0) scale(1.12)`;
+          }
+          if (Math.abs(off) < best) {
+            best = Math.abs(off);
+            nearest = i;
+          }
+        });
+        if (reelBarFill) reelBarFill.style.transform = `scaleX(${k})`;
+        if (reelNow) reelNow.textContent = `0${nearest + 1}`;
+      });
+    }
+
+    // ---- STAGE 3: PINNED SELF-DRAWING OWNERSHIP ROUTE (300svh) ----
+    const routeStage = document.getElementById("ownershipRoute");
+    if (routeStage && DATA.ownershipLegs) {
+      const legPaths = [...routeStage.querySelectorAll("#routeLegs path")];
+      const nodes = [...routeStage.querySelectorAll("[data-rnode]")];
+      const rider = document.getElementById("routeRider");
+      const pctEl = document.getElementById("routePct");
+      const tagEl = document.getElementById("routeLegTag");
+      const titleEl = document.getElementById("routeLegTitle");
+      const bodyEl = document.getElementById("routeLegBody");
+      const ctaEl = document.getElementById("routeLegCta");
+      const metricValEl = document.getElementById("routeMetricVal");
+      const metricLblEl = document.getElementById("routeMetricLbl");
+      const stepBtns = [...routeStage.querySelectorAll("[data-rstep]")];
+
+      let currentLeg = -1;
+      const updateRouteLegText = (idx) => {
+        const leg = DATA.ownershipLegs[idx] || DATA.ownershipLegs[0];
+        tagEl.textContent = lang === "ar" ? leg.tagAr : leg.tagEn;
+        titleEl.textContent = lang === "ar" ? leg.titleAr : leg.titleEn;
+        bodyEl.textContent = lang === "ar" ? leg.bodyAr : leg.bodyEn;
+        ctaEl.textContent = lang === "ar" ? leg.ctaAr : leg.ctaEn;
+        ctaEl.href = url(leg.href);
+        metricValEl.textContent = leg.metricVal;
+        metricLblEl.textContent = lang === "ar" ? leg.metricLabelAr : leg.metricLabelEn;
+        stepBtns.forEach((b, i) => b.classList.toggle("active", i <= idx));
+        nodes.forEach((n, i) => {
+          n.classList.toggle("is-active", i === idx);
+          n.classList.toggle("is-done", i < idx);
+        });
+      };
+
+      const updateNodeLabels = () => {
+        nodes.forEach((n, i) => {
+          const lbl = n.querySelector(".rnode-lbl");
+          const leg = DATA.ownershipLegs[i];
+          if (lbl && leg) lbl.textContent = lang === "ar" ? leg.nodeAr : leg.nodeEn;
+        });
+      };
+      updateNodeLabels();
+
+      stepBtns.forEach((b) => {
+        b.addEventListener("click", () => {
+          const i = Number(b.dataset.rstep);
+          if (SCROLL.isReduced()) {
+            currentLeg = i;
+            updateRouteLegText(i);
+            return;
+          }
+          const top = routeStage.getBoundingClientRect().top + window.scrollY;
+          const span = Math.max(1, routeStage.offsetHeight - window.innerHeight);
+          const targetP = 0.08 + ((i + 0.35) / legPaths.length) * 0.84;
+          SCROLL.scrollToTarget(top + targetP * span, { duration: 1.0 });
+        });
+      });
+
+      SCROLL.drive(routeStage, (p) => {
+        if (SCROLL.isReduced()) {
+          if (currentLeg < 0) {
+            currentLeg = legPaths.length - 1;
+            updateRouteLegText(currentLeg);
+          }
+          legPaths.forEach((pathEl) => {
+            pathEl.style.strokeDashoffset = "0";
+          });
+          const last = legPaths[legPaths.length - 1];
+          if (last && rider) {
+            const pt = last.getPointAtLength(last.getTotalLength());
+            rider.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
+          }
+          if (pctEl) pctEl.textContent = "100%";
+          return;
+        }
+        const u = SCROLL.range(p, 0.06, 0.92) * legPaths.length;
+        const active = SCROLL.clamp(Math.floor(u), 0, legPaths.length - 1);
+        if (active !== currentLeg) {
+          currentLeg = active;
+          updateRouteLegText(active);
+        }
+        legPaths.forEach((pathEl, i) => {
+          const k = SCROLL.easeOutCubic(SCROLL.clamp(u - i));
+          pathEl.style.strokeDashoffset = String(1 - k);
+          if (i === active && rider) {
+            const pt = pathEl.getPointAtLength(pathEl.getTotalLength() * k);
+            rider.setAttribute("transform", `translate(${pt.x} ${pt.y})`);
+          }
+        });
+        if (pctEl) {
+          pctEl.textContent = `${String(Math.round(SCROLL.range(p, 0.06, 0.92) * 100)).padStart(2, "0")}%`;
+        }
+      });
+
+      window._rerenderHomeExtras = () => {
+        updateNodeLabels();
+        updateRouteLegText(Math.max(0, currentLeg));
+      };
+    }
 
     window._rerenderPage = () => {
-      renderSlide(activeSlide, true);
+      renderHeroTabs();
+      renderChapterCopy(activeSlide);
       renderLineup();
+      renderReelCards();
       if (sharedCalcApi) sharedCalcApi.refresh();
+      if (typeof window._rerenderHomeExtras === "function") window._rerenderHomeExtras();
+      SCROLL.refreshAll();
     };
     window._rerenderPage();
   }
@@ -360,11 +646,11 @@
       });
 
       const list = DATA.offers.filter((o) => rateFilter === "all" || String(o.rate) === rateFilter);
-      grid.innerHTML = list.map((o) => {
+      grid.innerHTML = list.map((o, idx) => {
         const v = DATA.vehicles.find((x) => x.slug === o.slug) || DATA.vehicles[0];
         const est = computeMurabaha(o.defaultPrice, 30, 48, o.rate);
         return `
-          <article class="offer-card">
+          <article class="offer-card" data-reveal style="--i:${idx % 2}">
             <div class="offer-visual">
               <img src="${url(o.img)}" alt="${lang === "ar" ? o.titleAr : o.titleEn}" loading="lazy" width="640" height="328">
               <div class="offer-overlay-top">
@@ -406,8 +692,7 @@
           if (sharedCalcApi) {
             sharedCalcApi.selectOffer(btn.dataset.offerCalc, Number(btn.dataset.offerR), Number(btn.dataset.offerP));
           }
-          const calc = document.getElementById("murabahaCalc");
-          if (calc) calc.scrollIntoView({ behavior: "smooth" });
+          if (SCROLL) SCROLL.scrollToTarget("#murabahaCalc");
         });
       });
 
@@ -429,7 +714,6 @@
     let selectedSlug = DATA.vehicles.some((v) => v.slug === paramSlug) ? paramSlug : "haval-jolion";
     let activeCat = "all";
 
-    // Preserve gwm.sy's featured showroom test-drive order first, then all 13 models
     const tdPriority = ["haval-jolion", "tank-300", "haval-h6", "haval-h9", "haval-v7"];
     const orderedVehicles = [
       ...tdPriority.map((s) => DATA.vehicles.find((v) => v.slug === s)).filter(Boolean),
@@ -885,7 +1169,7 @@
     render();
   }
 
-  /* ================= BRAND & ENGINEERING PAGES (about-gwm, about-us, technology, innovation) ================= */
+  /* ================= BRAND & ENGINEERING PAGES ================= */
   function initBrandPage() {
     const root = document.getElementById("brandPageRoot");
     if (!root) return;
@@ -913,9 +1197,9 @@
             </div>
           </section>
 
-          <section class="section">
+          <section class="section section-light">
             <div class="container">
-              <div class="editorial-prose">
+              <div class="editorial-prose" data-reveal>
                 ${(lang === "ar" ? p.introAr : p.introEn).map((par) => `<p>${par}</p>`).join("")}
               </div>
             </div>
@@ -923,7 +1207,7 @@
 
           <section class="section section-stone">
             <div class="container">
-              <div class="section-head">
+              <div class="section-head" data-reveal>
                 <div>
                   <span class="eyebrow">${lang === "ar" ? "الابتكار والبحث" : "GLOBAL R&D"}</span>
                   <h2 class="section-title">${lang === "ar" ? p.rdHeadAr : p.rdHeadEn}</h2>
@@ -932,8 +1216,8 @@
                 <a href="${url("innovation/")}" class="btn btn-outline">${t("nav.innovation")}</a>
               </div>
               <div class="feature-cards-3">
-                ${p.rdBlocks.map((b) => `
-                  <article class="feature-card">
+                ${p.rdBlocks.map((b, i) => `
+                  <article class="feature-card" data-reveal style="--i:${i}">
                     <img src="${url(b.img)}" alt="${lang === "ar" ? b.titleAr : b.titleEn}" loading="lazy">
                     <div class="feature-card-body">
                       <span class="pillar-num num">${b.num}</span>
@@ -946,21 +1230,21 @@
             </div>
           </section>
 
-          <section class="section">
+          <section class="section section-light">
             <div class="container">
-              <div class="section-head">
+              <div class="section-head" data-reveal>
                 <div>
                   <span class="eyebrow">${lang === "ar" ? "التصنيع والانتشار العالمي" : "GLOBAL FOOTPRINT"}</span>
                   <h2 class="section-title">${lang === "ar" ? p.mfgHeadAr : p.mfgHeadEn}</h2>
                 </div>
                 <a href="${url("models/")}" class="btn btn-dark">${t("home.viewAll")}</a>
               </div>
-              <div class="heritage-media" style="margin-bottom:28px">
+              <div class="heritage-media" data-reveal style="margin-bottom:28px">
                 <img src="${url("assets/gwm-mfg-strategy.webp")}" alt="GWM Global Manufacturing Strategy" loading="lazy" style="aspect-ratio:21/8">
               </div>
               <div class="feature-cards-3">
-                ${p.mfgBlocks.map((b) => `
-                  <article class="feature-card">
+                ${p.mfgBlocks.map((b, i) => `
+                  <article class="feature-card" data-reveal style="--i:${i}">
                     <img src="${url(b.img)}" alt="${lang === "ar" ? b.titleAr : b.titleEn}" loading="lazy">
                     <div class="feature-card-body">
                       <span class="pillar-num num">${b.num}</span>
@@ -989,10 +1273,10 @@
             </div>
           </section>
 
-          <section class="section">
+          <section class="section section-light">
             <div class="container">
               <div class="heritage-grid" style="margin-bottom:44px">
-                <div>
+                <div data-reveal style="--i:0">
                   <span class="eyebrow">${lang === "ar" ? "30+ عاماً من الخبرة" : "30+ YEARS HERITAGE"}</span>
                   <h2 class="section-title" style="margin-bottom:16px">${lang === "ar" ? p.welcomeTitleAr : p.welcomeTitleEn}</h2>
                   ${(lang === "ar" ? p.welcomeAr : p.welcomeEn).map((par) => `<p class="section-sub" style="margin-bottom:14px">${par}</p>`).join("")}
@@ -1001,7 +1285,7 @@
                     <a href="${url("book-a-test-drive/")}" class="btn btn-wa">${t("nav.testDrive")}</a>
                   </div>
                 </div>
-                <div class="heritage-media">
+                <div class="heritage-media" data-reveal style="--i:1">
                   <img src="${url("assets/showroom-damascus.webp")}" alt="Ghassan Aboud Automotive Damascus Showroom" loading="lazy">
                   <div class="heritage-caption">
                     <span>${t("pdp.branchDam")}</span>
@@ -1011,19 +1295,19 @@
               </div>
 
               <div class="two-col-layout" style="margin-bottom:44px">
-                <div class="form-card">
-                  <span class="eyebrow">${lang === "ar" ? "01" : "01"}</span>
+                <div class="form-card" data-reveal style="--i:0">
+                  <span class="eyebrow">01</span>
                   <h2>${lang === "ar" ? p.visionTitleAr : p.visionTitleEn}</h2>
                   <p style="margin:0;font-size:14.5px;line-height:1.8">${lang === "ar" ? p.visionAr : p.visionEn}</p>
                 </div>
-                <div class="form-card">
-                  <span class="eyebrow">${lang === "ar" ? "02" : "02"}</span>
+                <div class="form-card" data-reveal style="--i:1">
+                  <span class="eyebrow">02</span>
                   <h2>${lang === "ar" ? p.missionTitleAr : p.missionTitleEn}</h2>
                   <p style="margin:0;font-size:14.5px;line-height:1.8">${lang === "ar" ? p.missionAr : p.missionEn}</p>
                 </div>
               </div>
 
-              <div class="section-head" style="margin-bottom:18px">
+              <div class="section-head" data-reveal style="margin-bottom:18px">
                 <div>
                   <span class="eyebrow">${lang === "ar" ? "القيم المؤسسية" : "CORE VALUES"}</span>
                   <h2 class="section-title">${lang === "ar" ? "قيم مجموعة غسان عبود للسيارات" : "Our Guiding Values"}</h2>
@@ -1031,8 +1315,8 @@
                 </div>
               </div>
               <div class="pillars-grid" style="margin-top:0">
-                ${p.values.map((v) => `
-                  <div class="pillar-card">
+                ${p.values.map((v, i) => `
+                  <div class="pillar-card" data-reveal style="--i:${i}">
                     <span class="pillar-num num" style="display:block;margin-bottom:10px">${v.num}</span>
                     <h3>${lang === "ar" ? v.titleAr : v.titleEn}</h3>
                     <p>${lang === "ar" ? v.descAr : v.descEn}</p>
@@ -1044,7 +1328,7 @@
 
           <section class="section section-stone">
             <div class="container">
-              <div class="chairman-box">
+              <div class="chairman-box" data-reveal>
                 <div>
                   <span class="eyebrow" style="color:#b7becb">${lang === "ar" ? "كلمة القيادة" : "LEADERSHIP"}</span>
                   <h2>${lang === "ar" ? p.chairmanTitleAr : p.chairmanTitleEn}</h2>
@@ -1080,11 +1364,11 @@
             </div>
           </section>
 
-          <section class="section">
+          <section class="section section-light">
             <div class="container">
               <div class="tech-stack">
                 ${p.sections.map((s, idx) => `
-                  <article class="tech-row ${idx % 2 === 1 ? "is-rev" : ""}">
+                  <article class="tech-row ${idx % 2 === 1 ? "is-rev" : ""}" data-reveal style="--i:${idx}">
                     <div class="tech-row-media">
                       <img src="${url(s.img)}" alt="${lang === "ar" ? s.titleAr : s.titleEn}" loading="lazy">
                     </div>
@@ -1104,7 +1388,7 @@
 
           <section class="section section-stone">
             <div class="container">
-              <div class="section-head">
+              <div class="section-head" data-reveal>
                 <div>
                   <span class="eyebrow">TANK / HAVAL / POER</span>
                   <h2 class="section-title">${lang === "ar" ? p.syriaPlatformsTitleAr : p.syriaPlatformsTitleEn}</h2>
@@ -1112,8 +1396,8 @@
                 <a href="${url("innovation/")}" class="btn btn-outline">${t("nav.innovation")}</a>
               </div>
               <div class="feature-cards-3">
-                ${p.syriaPlatforms.map((pl) => `
-                  <article class="pillar-card" style="border:1px solid var(--border);border-top:3px solid var(--obsidian)">
+                ${p.syriaPlatforms.map((pl, idx) => `
+                  <article class="pillar-card" data-reveal style="--i:${idx};border:1px solid var(--border);border-top:3px solid var(--obsidian)">
                     <span class="pillar-num num" style="display:block;margin-bottom:8px">${pl.code}</span>
                     <h3 style="margin-bottom:8px">${lang === "ar" ? pl.titleAr : pl.titleEn}</h3>
                     <p style="margin-bottom:16px">${wrapNums(lang === "ar" ? pl.descAr : pl.descEn)}</p>
@@ -1145,9 +1429,9 @@
             </div>
           </section>
 
-          <section class="section">
+          <section class="section section-light">
             <div class="container">
-              <div class="section-head">
+              <div class="section-head" data-reveal>
                 <div>
                   <span class="eyebrow">R&amp;D INVESTMENT</span>
                   <h2 class="section-title">${lang === "ar" ? p.investTitleAr : p.investTitleEn}</h2>
@@ -1157,8 +1441,8 @@
               </div>
 
               <div class="feature-cards-3">
-                ${p.cards.map((c) => `
-                  <article class="feature-card">
+                ${p.cards.map((c, idx) => `
+                  <article class="feature-card" data-reveal style="--i:${idx % 3}">
                     <img src="${url(c.img)}" alt="${lang === "ar" ? c.titleAr : c.titleEn}" loading="lazy">
                     <div class="feature-card-body">
                       <span class="pillar-num num">${c.num}</span>
@@ -1224,65 +1508,19 @@
             <strong><a href="${url(`models/${b.slug}/`)}">${nameB}</a></strong>
           </td>
         </tr>
-        <tr>
-          <th>${t("cmp.specBrand")}</th>
-          <td class="tech-title">${a.brand}</td>
-          <td class="tech-title">${b.brand}</td>
-        </tr>
-        <tr>
-          <th>${t("cmp.specOffer")}</th>
-          <td>${wrapNums(lang === "ar" ? a.promoLabelAr : a.promoLabelEn)}</td>
-          <td>${wrapNums(lang === "ar" ? b.promoLabelAr : b.promoLabelEn)}</td>
-        </tr>
-        <tr>
-          <th>${t("cmp.specEngine")}</th>
-          <td>${lang === "ar" ? a.engineAr : a.engineEn}</td>
-          <td>${lang === "ar" ? b.engineAr : b.engineEn}</td>
-        </tr>
-        <tr>
-          <th>${t("cmp.specPower")}</th>
-          <td class="${a.hp > b.hp ? "compare-win" : ""}"><span class="num">${a.hp}</span> ${t("card.hp")}</td>
-          <td class="${b.hp > a.hp ? "compare-win" : ""}"><span class="num">${b.hp}</span> ${t("card.hp")}</td>
-        </tr>
-        <tr>
-          <th>${t("cmp.specTorque")}</th>
-          <td class="${a.torque > b.torque ? "compare-win" : ""}"><span class="num">${a.torque}</span> ${t("card.nm")}</td>
-          <td class="${b.torque > a.torque ? "compare-win" : ""}"><span class="num">${b.torque}</span> ${t("card.nm")}</td>
-        </tr>
-        <tr>
-          <th>${t("cmp.specTrans")}</th>
-          <td>${lang === "ar" ? a.transAr : a.transEn}</td>
-          <td>${lang === "ar" ? b.transAr : b.transEn}</td>
-        </tr>
-        <tr>
-          <th>${t("cmp.specDrive")}</th>
-          <td>${lang === "ar" ? a.driveAr : a.driveEn}</td>
-          <td>${lang === "ar" ? b.driveAr : b.driveEn}</td>
-        </tr>
-        <tr>
-          <th>${t("cmp.specSeats")}</th>
-          <td class="${a.seats > b.seats ? "compare-win" : ""}"><span class="num">${a.seats}</span> ${t("card.seats")}</td>
-          <td class="${b.seats > a.seats ? "compare-win" : ""}"><span class="num">${b.seats}</span> ${t("card.seats")}</td>
-        </tr>
-        <tr>
-          <th>${t("cmp.specFuel")}</th>
-          <td>${lang === "ar" ? a.fuelAr : a.fuelEn}</td>
-          <td>${lang === "ar" ? b.fuelAr : b.fuelEn}</td>
-        </tr>
+        <tr><th>${t("cmp.specBrand")}</th><td class="tech-title">${a.brand}</td><td class="tech-title">${b.brand}</td></tr>
+        <tr><th>${t("cmp.specOffer")}</th><td>${wrapNums(lang === "ar" ? a.promoLabelAr : a.promoLabelEn)}</td><td>${wrapNums(lang === "ar" ? b.promoLabelAr : b.promoLabelEn)}</td></tr>
+        <tr><th>${t("cmp.specEngine")}</th><td>${lang === "ar" ? a.engineAr : a.engineEn}</td><td>${lang === "ar" ? b.engineAr : b.engineEn}</td></tr>
+        <tr><th>${t("cmp.specPower")}</th><td class="${a.hp > b.hp ? "compare-win" : ""}"><span class="num">${a.hp}</span> ${t("card.hp")}</td><td class="${b.hp > a.hp ? "compare-win" : ""}"><span class="num">${b.hp}</span> ${t("card.hp")}</td></tr>
+        <tr><th>${t("cmp.specTorque")}</th><td class="${a.torque > b.torque ? "compare-win" : ""}"><span class="num">${a.torque}</span> ${t("card.nm")}</td><td class="${b.torque > a.torque ? "compare-win" : ""}"><span class="num">${b.torque}</span> ${t("card.nm")}</td></tr>
+        <tr><th>${t("cmp.specTrans")}</th><td>${lang === "ar" ? a.transAr : a.transEn}</td><td>${lang === "ar" ? b.transAr : b.transEn}</td></tr>
+        <tr><th>${t("cmp.specDrive")}</th><td>${lang === "ar" ? a.driveAr : a.driveEn}</td><td>${lang === "ar" ? b.driveAr : b.driveEn}</td></tr>
+        <tr><th>${t("cmp.specSeats")}</th><td class="${a.seats > b.seats ? "compare-win" : ""}"><span class="num">${a.seats}</span> ${t("card.seats")}</td><td class="${b.seats > a.seats ? "compare-win" : ""}"><span class="num">${b.seats}</span> ${t("card.seats")}</td></tr>
+        <tr><th>${t("cmp.specFuel")}</th><td>${lang === "ar" ? a.fuelAr : a.fuelEn}</td><td>${lang === "ar" ? b.fuelAr : b.fuelEn}</td></tr>
         <tr>
           <th>${t("cmp.specAction")}</th>
-          <td>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <a href="${url(`models/${a.slug}/`)}" class="btn btn-dark btn-xs">${t("card.details")}</a>
-              <button type="button" class="btn btn-wa btn-xs" data-quick-wa="${a.slug}">${t("card.wa")}</button>
-            </div>
-          </td>
-          <td>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <a href="${url(`models/${b.slug}/`)}" class="btn btn-dark btn-xs">${t("card.details")}</a>
-              <button type="button" class="btn btn-wa btn-xs" data-quick-wa="${b.slug}">${t("card.wa")}</button>
-            </div>
-          </td>
+          <td><div style="display:flex;gap:8px;flex-wrap:wrap"><a href="${url(`models/${a.slug}/`)}" class="btn btn-dark btn-xs">${t("card.details")}</a><button type="button" class="btn btn-wa btn-xs" data-quick-wa="${a.slug}">${t("card.wa")}</button></div></td>
+          <td><div style="display:flex;gap:8px;flex-wrap:wrap"><a href="${url(`models/${b.slug}/`)}" class="btn btn-dark btn-xs">${t("card.details")}</a><button type="button" class="btn btn-wa btn-xs" data-quick-wa="${b.slug}">${t("card.wa")}</button></div></td>
         </tr>
       `;
     };
@@ -1322,7 +1560,7 @@
         return;
       }
       emptyEl.hidden = true;
-      grid.innerHTML = list.map((v) => renderVehicleCard(v, [carA, carB])).join("");
+      grid.innerHTML = list.map((v, idx) => renderVehicleCard(v, [carA, carB], idx)).join("");
     };
 
     selA.addEventListener("change", () => { carA = selA.value; renderComparison(); renderGrid(); });
@@ -1345,7 +1583,7 @@
         renderComparison();
         renderGrid();
       }
-      document.getElementById("compareSection").scrollIntoView({ behavior: "smooth" });
+      if (SCROLL) SCROLL.scrollToTarget("#compareSection");
     });
 
     window._rerenderPage = () => {
@@ -1433,7 +1671,7 @@
               </div>
             </div>
 
-            <div class="pdp-highlights">
+            <div class="pdp-highlights" data-reveal>
               <span class="eyebrow">${t("pdp.specsTitle")}</span>
               <h2>${t("pdp.highlightsTitle")}</h2>
               <p style="margin:0 0 14px;font-size:14px;color:var(--ink-2)">${desc}</p>
@@ -1496,9 +1734,7 @@
               <h2 class="config-step-title"><span>${wrapNums(t("pdp.step3"))}</span></h2>
               <div class="calc-panel-light">
                 <div class="calc-row">
-                  <div class="calc-label-row">
-                    <span>${t("pdp.rateLabel")}</span>
-                  </div>
+                  <div class="calc-label-row"><span>${t("pdp.rateLabel")}</span></div>
                   <div class="rate-pills rate-pills-4">
                     ${[0, 5, 10, 15].map((rt) => `
                       <button type="button" class="rate-pill ${calcRate === rt ? "active" : ""}" data-pdp-rate="${rt}">
@@ -1598,7 +1834,7 @@
       const relGrid = document.getElementById("pdpRelatedGrid");
       if (relGrid) {
         const related = DATA.vehicles.filter((x) => x.slug !== v.slug && (x.cat === v.cat || x.featured)).slice(0, 3);
-        relGrid.innerHTML = related.map((x) => renderVehicleCard(x)).join("");
+        relGrid.innerHTML = related.map((x, idx) => renderVehicleCard(x, [], idx)).join("");
       }
     };
 
@@ -1679,8 +1915,8 @@
 
     const modelSel = document.getElementById("shModel");
     const render = () => {
-      cardsWrap.innerHTML = DATA.showrooms.map((sh) => `
-        <article class="showroom-card">
+      cardsWrap.innerHTML = DATA.showrooms.map((sh, idx) => `
+        <article class="showroom-card" data-reveal style="--i:${idx}">
           <span class="eyebrow">${lang === "ar" ? sh.badgeAr : sh.badgeEn}</span>
           <h3>${lang === "ar" ? sh.nameAr : sh.nameEn}</h3>
           <p class="sh-addr">${lang === "ar" ? sh.addressAr : sh.addressEn}</p>
@@ -1813,6 +2049,7 @@
       localStorage.setItem("gwm_sy_lang", lang);
       applyStaticI18n();
       if (typeof window._rerenderPage === "function") window._rerenderPage();
+      if (SCROLL) SCROLL.refreshAll();
     });
   }
 
